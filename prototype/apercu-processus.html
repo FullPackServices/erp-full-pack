@@ -557,8 +557,9 @@
 
   .plan-page { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
   .plan-cadre { position: relative; border: 1px solid var(--bord); border-radius: 12px; background: var(--carte); overflow: hidden; height: clamp(360px, 58vh, 640px); touch-action: none; }
-  .plan-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
-  .plan-svg:active { cursor: grabbing; }
+  .plan-svg { width: 100%; height: 100%; display: block; touch-action: none; }
+  .plan-svg.modifiable .machine, .plan-svg.modifiable .emplacement { cursor: move; }
+  .plan-svg .poignee { cursor: nwse-resize; }
   .plan-outils { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 20px); }
   .plan-outils button { min-height: 34px; padding: 5px 11px; font-size: 13px; background: var(--carte); }
   .plan-outils button[aria-pressed="true"] { background: var(--texte); border-color: var(--texte); color: var(--fond); }
@@ -3649,8 +3650,13 @@
       tg.appendChild(s("text", { x: b.l / 2, y: ys, "text-anchor": "middle", "font-size": et.taille * 0.74, class: "sous-machine" }, texteAjuste(sous, b.l - 14, et.taille * 0.74)));
     }
     g.appendChild(tg);
-    if (admin) g.appendChild(s("circle", { cx: b.l - 18, cy: b.p - 18, r: 13, fill: "var(--texte)", opacity: 0.35 }));
+    if (admin) g.appendChild(poigneeRedim(b));
     return g;
+  }
+
+  // Poignée du coin bas-droit : la faire glisser change la taille de l'objet.
+  function poigneeRedim(b) {
+    return s("rect", { x: b.l - 22, y: b.p - 22, width: 22, height: 22, rx: 5, class: "poignee", fill: "var(--texte)", opacity: 0.6 }, s("title", null, "Glisser pour changer la taille"));
   }
 
   function formeEmplacement(e, choisi, admin) {
@@ -3669,13 +3675,13 @@
     ee.lignes.forEach(function (ligne, i) {
       g.appendChild(s("text", { x: b.l / 2, y: b.p / 2 + 10 + (i - (ee.lignes.length - 1) / 2) * ee.taille * 1.06, "text-anchor": "middle", "font-size": Math.min(34, ee.taille), class: "nom-machine" }, ligne));
     });
-    if (admin) g.appendChild(s("circle", { cx: b.l - 18, cy: b.p - 18, r: 13, fill: "var(--texte)", opacity: 0.35 }));
+    if (admin) g.appendChild(poigneeRedim(b));
     return g;
   }
 
   function dessinPlan(dims, machines, flux) {
     var svg = s("svg", {
-      class: "plan-svg", viewBox: etat.plan.join(" "), preserveAspectRatio: "xMidYMid meet",
+      class: "plan-svg" + (etat.planAdmin ? " modifiable" : ""), viewBox: etat.plan.join(" "), preserveAspectRatio: "xMidYMid meet",
       role: "group", "aria-label": "Plan de l'atelier, " + machines.length + " machines"
     });
     var defs = s("defs", null,
@@ -3745,13 +3751,19 @@
 
     svg.addEventListener("pointerdown", function (ev) {
       if (geste) return;
+      // Le fond de carte ne bouge pas : seules les machines et les emplacements se prennent.
       var cible = ev.target && ev.target.closest ? ev.target.closest("[data-machine],[data-emplacement]") : null;
-      var deplacable = etat.planAdmin && cible && peutEcrire;
+      if (!cible) return;
+      var admin = etat.planAdmin && peutEcrire;
+      var poignee = admin && ev.target.closest && ev.target.closest(".poignee");
+      var corps = cible.querySelector("rect:not(.poignee)");
+      var r = (cible.getAttribute("transform") || "").match(/rotate\(([-\d.]+)/);
       geste = {
-        id: ev.pointerId, x: ev.clientX, y: ev.clientY, vb: etat.plan.slice(),
-        k: echellePlan(svg, etat.plan), cible: cible, deplace: deplacable, bouge: false,
-        dx: cible ? entier(cible.getAttribute("data-x"), 0) : 0,
-        dy: cible ? entier(cible.getAttribute("data-y"), 0) : 0
+        id: ev.pointerId, x: ev.clientX, y: ev.clientY, k: echellePlan(svg, etat.plan), cible: cible,
+        mode: poignee ? "redim" : admin ? "deplace" : "clic", bouge: false,
+        dx: entier(cible.getAttribute("data-x"), 0), dy: entier(cible.getAttribute("data-y"), 0),
+        l0: Number(corps.getAttribute("width")), p0: Number(corps.getAttribute("height")),
+        rot: r ? Number(r[1]) : 0
       };
       try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* souris sans capture */ }
     });
@@ -3761,16 +3773,24 @@
       var dx = (ev.clientX - geste.x) * geste.k, dy = (ev.clientY - geste.y) * geste.k;
       if (!geste.bouge && Math.abs(dx) + Math.abs(dy) < geste.k * 4) return;
       geste.bouge = true;
-      if (geste.deplace) {
-        var b = boite({ largeurCm: geste.cible.querySelector("rect").getAttribute("width"), profondeurCm: geste.cible.querySelector("rect").getAttribute("height") });
-        var nx = Math.max(0, Math.min(dims.L - b.l, Math.round((geste.dx + dx) / 5) * 5));
-        var ny = Math.max(0, Math.min(dims.P - b.p, Math.round((geste.dy + dy) / 5) * 5));
-        var r = geste.cible.getAttribute("transform").match(/rotate\(([-\d.]+)/);
-        geste.cible.setAttribute("transform", "translate(" + nx + "," + ny + ")" + (r ? " rotate(" + r[1] + "," + b.l / 2 + "," + b.p / 2 + ")" : ""));
+      var c = geste.cible, rects = c.querySelectorAll("rect:not(.poignee)");
+      if (geste.mode === "deplace") {
+        var nx = Math.max(0, Math.min(dims.L - geste.l0, Math.round((geste.dx + dx) / 5) * 5));
+        var ny = Math.max(0, Math.min(dims.P - geste.p0, Math.round((geste.dy + dy) / 5) * 5));
+        c.setAttribute("transform", "translate(" + nx + "," + ny + ")" + (geste.rot ? " rotate(" + geste.rot + "," + geste.l0 / 2 + "," + geste.p0 / 2 + ")" : ""));
         geste.nx = nx; geste.ny = ny;
-      } else {
-        etat.plan = [geste.vb[0] - dx, geste.vb[1] - dy, geste.vb[2], geste.vb[3]];
-        appliquerVue(svg);
+      } else if (geste.mode === "redim") {
+        // Le déplacement écran est ramené dans le repère de la machine (rotation prise en compte), par pas de 5 cm.
+        var a = geste.rot * Math.PI / 180;
+        var lx = Math.cos(a) * dx + Math.sin(a) * dy, ly = -Math.sin(a) * dx + Math.cos(a) * dy;
+        var x0 = entier(c.getAttribute("data-x"), 0), y0 = entier(c.getAttribute("data-y"), 0);
+        var nl = Math.max(40, Math.min(dims.L - x0, Math.round((geste.l0 + lx) / 5) * 5));
+        var np = Math.max(40, Math.min(dims.P - y0, Math.round((geste.p0 + ly) / 5) * 5));
+        rects[0].setAttribute("width", nl); rects[0].setAttribute("height", np);
+        if (c.hasAttribute("data-machine") && rects[1]) rects[1].setAttribute("width", Math.max(10, nl - 14));
+        var ph = c.querySelector(".poignee");
+        if (ph) { ph.setAttribute("x", nl - 22); ph.setAttribute("y", np - 22); }
+        geste.nl = nl; geste.np = np;
       }
     });
 
@@ -3783,12 +3803,17 @@
       var machine = g.cible.getAttribute("data-machine");
       var emplacement = g.cible.getAttribute("data-emplacement");
       if (!g.bouge) { selectionner(machine ? "m:" + machine : "e:" + emplacement); return; }
-      if (g.deplace && g.nx !== undefined) {
-        ecrire((machine ? "centres/" + machine : "emplacements/" + emplacement), { xCm: g.nx, yCm: g.ny }, "Position enregistrée");
+      var doc = machine ? "centres/" + machine : "emplacements/" + emplacement;
+      if (g.mode === "deplace" && g.nx !== undefined) {
+        ecrire(doc, { xCm: g.nx, yCm: g.ny }, "Position enregistrée");
+        planifierRendu();
+      } else if (g.mode === "redim" && g.nl !== undefined) {
+        ecrire(doc, { largeurCm: g.nl, profondeurCm: g.np }, "Taille enregistrée");
         planifierRendu();
       }
     };
     svg.addEventListener("pointerup", finir);
+    svg.addEventListener("pointercancel", finir);
     svg.addEventListener("pointercancel", finir);
 
     svg.addEventListener("keydown", function (ev) {
@@ -3994,7 +4019,7 @@
     if (etat.planAdmin) {
       gauche.appendChild(h("div", { class: "carte carte-corps" },
         h("h4", { style: { marginBottom: "8px" } }, "Mode administration"),
-        h("p", { class: "aide" }, "Faites glisser une machine pour la déplacer. Les cotes sont en centimètres, le plan est à l'échelle de l'atelier."),
+        h("p", { class: "aide" }, "Faites glisser une machine pour la déplacer, ou sa poignée carrée (coin bas-droit) pour changer sa taille. Le fond de carte reste fixe : pour voir un autre endroit, utilisez + / − ou « Tout voir ». Les cotes sont en centimètres, à l'échelle de l'atelier."),
         h("div", { class: "grille", style: { marginTop: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" } },
           champParametre(CLE_ATELIER_L, "Largeur de l'atelier (cm)"),
           champParametre(CLE_ATELIER_P, "Profondeur de l'atelier (cm)")),

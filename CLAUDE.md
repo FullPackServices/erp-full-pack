@@ -169,7 +169,10 @@ c'est le gérant qui décide, rien ne change seul.
 
 Plan d'atelier : la maquette porte une vue de dessus interactive des 16
 machines, en SVG, à l'échelle, dans un seul rectangle « Atelier » (les zones
-ont été retirées à la demande du gérant). Une machine est un centre de travail, jamais
+ont été retirées à la demande du gérant). En mode « Administration », glisser
+une machine la déplace, sa poignée carrée (coin bas-droit) change sa taille, par
+pas de 5 cm, enregistrées sur le centre. Le fond de carte ne bouge jamais : la
+vue se règle par + / − et « Tout voir ». Une machine est un centre de travail, jamais
 un second référentiel ; son statut « en production » se déduit des pointages
 ouverts et ne se saisit pas. Architecture et modifications de contrat à
 appliquer : `docs/plan-atelier.md`.
