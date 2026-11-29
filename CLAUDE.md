@@ -157,8 +157,19 @@ demandes » : les lire avec ArtifactData, les réaliser, passer leur `statut`
 La 3D des pièces a été retirée à la demande du gérant : l'étape 2 garde la
 nomenclature, les opérations par pièce et le croquis coté des OF.
 
+Temps réels : Indicateurs → « Temps réels et objectifs ». Par opération, réel
+moyen = (temps pointé − réglage) ÷ (pièces faites × passages), sur toutes les
+commandes ; comparé à l'objectif (`objectifMin` sur l'opération, facultatif)
+ou, à défaut, au temps prévu. Au-delà de 125 % : « trop long », listé dans
+« Prestations à revoir » avec le surcoût de main-d'œuvre. Par famille : temps
+pointé ÷ coffrets lancés des commandes fabriquées (étape 7+). Le chiffrage
+d'une commande propose le temps recalculé avec ces moyennes, et la moyenne de
+sa famille. « Utiliser » remplace le temps prévu du catalogue par le réel :
+c'est le gérant qui décide, rien ne change seul.
+
 Plan d'atelier : la maquette porte une vue de dessus interactive des 16
-machines, en SVG, à l'échelle. Une machine est un centre de travail, jamais
+machines, en SVG, à l'échelle, dans un seul rectangle « Atelier » (les zones
+ont été retirées à la demande du gérant). Une machine est un centre de travail, jamais
 un second référentiel ; son statut « en production » se déduit des pointages
 ouverts et ne se saisit pas. Architecture et modifications de contrat à
 appliquer : `docs/plan-atelier.md`.

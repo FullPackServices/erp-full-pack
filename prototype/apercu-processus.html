@@ -418,6 +418,10 @@
   .table-ops td, .table-ops th { vertical-align: top; padding: 8px 6px; }
   .table-ops th:first-child, .table-ops td:first-child { padding-left: 0; }
   .table-ops input, .table-ops select { min-height: 36px; font-size: 14px; }
+  .table-ops .constate { margin-top: 4px; font-size: 12px; white-space: nowrap; }
+  .liste-revoir { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .liste-revoir li { line-height: 1.5; }
+  .proposition-temps p { line-height: 1.5; }
   .table-ops input.nombre { width: 100%; }
   .pas { display: inline-flex; align-items: center; gap: 4px; }
   .pas button { min-width: 34px; min-height: 34px; padding: 2px; justify-content: center; font-size: 17px; }
@@ -955,6 +959,7 @@
     sousAtelier: "plan",
     planZoom: lireLocal("fps-plan-zoom") || "mois", chronoX: null, chronoZoom: null,
     kpiPeriode: lireLocal("fps-kpi-periode") || "trimestre",
+    kpiVue: lireLocal("fps-kpi-vue") || "kpi",
     acces: { charge: false, doc: null, proprietaire: null, erreur: null },
     demandes: [], opNouv: { reglage: "5", nb: "1" },
     chat: (function () { try { var c = JSON.parse(lireLocal("fps-chat") || "[]"); return Array.isArray(c) ? c.filter(function (m) { return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"; }) : []; } catch (e) { return []; } })(),
@@ -2610,6 +2615,30 @@
     return bloc;
   }
 
+  // Le réel des commandes passées, proposé au chiffrage de celle-ci.
+  function propositionTemps(cmd, c) {
+    var stats = statsOperations();
+    var tc = tempsConstate(cmd, stats);
+    var fam = String(valeur(cmd, "famille") || "").trim();
+    var f = fam ? statsFamilles().filter(function (x) { return x.famille === fam && x.commandes.indexOf(cmd) === -1; })[0] : null;
+    var bloc = h("div", { class: "citation proposition-temps", id: "proposition-temps", style: { marginTop: "14px" } },
+      h("strong", null, "Temps proposé d'après le réel"));
+    if (!tc.mesurees && !f) {
+      bloc.appendChild(h("p", { class: "aide", style: { margin: "4px 0 0" } }, "Aucune de ces opérations n'a encore été pointée : le temps prévu vient du catalogue."));
+      return bloc;
+    }
+    if (tc.mesurees) {
+      var ec = c.prevu ? Math.round((tc.total * 1000) / c.prevu) : null;
+      bloc.appendChild(h("p", { style: { margin: "4px 0 0" } }, duree(tc.total) + " au lieu de " + duree(c.prevu) + (ec !== null ? " (" + ecartTexte(ec) + ")" : ""),
+        h("br"), h("span", { class: "aide" }, tc.mesurees + " opération" + (tc.mesurees > 1 ? "s" : "") + " sur " + tc.nb + " prise" + (tc.mesurees > 1 ? "s" : "") + " à leur réel moyen, les autres au catalogue.")));
+    }
+    if (f) {
+      bloc.appendChild(h("p", { style: { margin: "6px 0 0" } }, fam + " : " + minutes(f.reelCoffret) + " réelles par coffret en moyenne, soit " + duree(f.reelCoffret * c.lancee) + " pour " + grouper(c.lancee) + " coffrets lancés.",
+        h("br"), h("span", { class: "aide" }, f.commandes.length + " commande" + (f.commandes.length > 1 ? "s" : "") + " fabriquée" + (f.commandes.length > 1 ? "s" : "") + " de cette famille.")));
+    }
+    return bloc;
+  }
+
   function panneauChiffrage(p, cmd) {
     var verrou = !modifiable(cmd);
     var c = chiffrage(cmd);
@@ -2642,6 +2671,7 @@
       h("dt", null, "Opérations"), h("dd", null, String(c.lignes.length)),
       h("dt", null, "Temps prévu"), h("dd", null, duree(c.prevu)),
       h("dt", null, "Main-d'œuvre à " + euros(c.taux) + "/h"), h("dd", null, euros(c.mo))));
+    droite.appendChild(propositionTemps(cmd, c));
     droite.appendChild(h("div", { class: "grille", style: { marginTop: "14px", gridTemplateColumns: "minmax(0, 1fr)" } },
       champCommande(cmd, "coutMatiereEstime", "Coût matière estimé, pour la commande (€ HT)", { decimal: true, direct: true, desactive: verrou, indice: "0,00" }),
       champCommande(cmd, "prixUnitaireHT", "Prix de vente par coffret (€ HT)", { decimal: true, direct: true, desactive: verrou, requis: true, indice: "0,00" })));
@@ -3654,12 +3684,9 @@
     svg.appendChild(defs);
     svg.appendChild(s("rect", { x: 0, y: 0, width: dims.L, height: dims.P, rx: 8, fill: "var(--fond)", stroke: "var(--bord-fort)", "stroke-width": 8 }));
 
-    etat.zones.slice().sort(function (a, b) { return entier(a.ordre, 0) - entier(b.ordre, 0); }).forEach(function (z) {
-      var b = boite(z);
-      svg.appendChild(s("g", { class: "zone" },
-        s("rect", { x: b.x, y: b.y, width: b.l, height: b.p, rx: 18, fill: "var(--encadre)", stroke: "var(--bord)", "stroke-width": 5 }),
-        s("text", { x: b.x + 22, y: b.y + 52, "font-size": 44, class: "nom-zone" }, z.nom)));
-    });
+    // Un seul atelier : toutes les machines dans le même rectangle, sans
+    // découpage en zones (demande du gérant).
+    svg.appendChild(s("text", { x: 34, y: 66, "font-size": 44, class: "nom-zone" }, "Atelier"));
 
     etat.emplacements.forEach(function (e) {
       if (!placee(e)) return;
@@ -3898,7 +3925,7 @@
     var st = STATUTS_MACHINE[m.statut];
     var carte = h("div", { class: "carte carte-corps pile" });
     carte.appendChild(h("div", { class: "titre-page", style: { marginBottom: 0 } },
-      h("div", null, h("div", { class: "aide" }, m.centre.zone || "Zone à définir"), h("h3", null, m.centre.nom)),
+      h("div", null, h("div", { class: "aide" }, "Machine de l'atelier"), h("h3", null, m.centre.nom)),
       pastille(st.pastille, st.nom)));
     if (m.enCours.length) m.enCours.forEach(function (t) { carte.appendChild(blocProduction(t)); });
     else carte.appendChild(h("p", { class: "aide" }, m.statut === "disponible" ? "Aucune opération pointée en ce moment sur cette machine." : "Machine " + st.nom.toLowerCase() + (m.centre.noteStatut ? " : " + m.centre.noteStatut : "") + "."));
@@ -4192,14 +4219,235 @@
       h("div", { class: "kpi-grille" }, cartes));
   }
 
+
+  // ===================================================================
+  // Temps réels constatés : ce que l'atelier met vraiment, opération par
+  // opération et famille par famille. Sert à proposer un temps plus juste
+  // pour les commandes suivantes, à fixer des objectifs, et à repérer les
+  // prestations qui coûtent plus qu'elles ne rapportent.
+  // Calcul en entiers : centièmes de minute, pour mille.
+  // ===================================================================
+
+  // Au-delà de 125 % du temps de référence, la prestation est « trop longue ».
+  var SEUIL_TROP_LONG = 1250;
+
+  function statutRatio(pm) {
+    if (pm === null || pm === undefined) return "inconnu";
+    if (pm <= 1000) return "ok";
+    if (pm <= SEUIL_TROP_LONG) return "surveiller";
+    return "long";
+  }
+
+  var STATUTS_TEMPS = {
+    ok: { pastille: "ok", nom: "Dans l'objectif" },
+    surveiller: { pastille: "attente", nom: "À surveiller" },
+    long: { pastille: "alerte", nom: "Trop long" },
+    inconnu: { pastille: "neutre", nom: "Pas encore mesuré" }
+  };
+
+  // Temps en centièmes de minute, écrit comme le catalogue l'attend (« 1.25 »).
+  function minutesCatalogue(c) {
+    var e = Math.floor(c / 100), f = c % 100;
+    return String(e) + (f ? "." + String(f).padStart(2, "0").replace(/0$/, "") : "");
+  }
+
+  // Par opération, sur toutes les commandes non perdues : pointages terminés,
+  // réglage déduit une fois par ligne de gamme (règle de temps du CLAUDE.md),
+  // ramené à une pièce et un passage, comme le temps unitaire du catalogue.
+  function statsOperations() {
+    var index = {};
+    etat.pointages.forEach(function (p) {
+      if (!p.fin) return;
+      var k = p.commandeId + "|" + p.operationId + "|" + (p.pieceId || "cof");
+      var x = index[k] || (index[k] = { realisee: 0, reel: 0 });
+      x.realisee += Number(p.quantite) || 0;
+      x.reel += dureePointage(p) || 0;
+    });
+    var parOp = {};
+    etat.commandes.forEach(function (cmd) {
+      if (cmd.perdue) return;
+      lignesTravail(cmd).forEach(function (l) {
+        var x = index[cmd.id + "|" + l.op.id + "|" + l.piece.id];
+        if (!x || x.realisee <= 0 || x.reel <= 0) return;
+        var reglage = versEchelle(l.op.tempsReglageMin, 2) || 0;
+        var u = versEchelle(l.op.tempsUnitaireMin, 2) || 0;
+        var s = parOp[l.op.id] || (parOp[l.op.id] = { op: l.op, mesures: 0, cmds: {}, pieces: 0, reelUnit: 0, reel: 0, prevu: 0 });
+        s.mesures += 1;
+        s.cmds[cmd.id] = true;
+        s.pieces += x.realisee * l.n;
+        s.reelUnit += Math.max(0, x.reel - reglage);
+        s.reel += x.reel;
+        s.prevu += reglage + u * x.realisee * l.n;
+      });
+    });
+    var taux = tauxC();
+    Object.keys(parOp).forEach(function (id) {
+      var s = parOp[id];
+      s.nbCommandes = Object.keys(s.cmds).length;
+      s.moyenne = s.pieces ? Math.round(s.reelUnit / s.pieces) : null;
+      s.prevuUnit = versEchelle(s.op.tempsUnitaireMin, 2);
+      s.objectif = versEchelle(s.op.objectifMin, 2);
+      s.reference = s.objectif !== null ? s.objectif : s.prevuUnit;
+      s.ratio = s.moyenne !== null && s.reference ? Math.round((s.moyenne * 1000) / s.reference) : null;
+      s.statut = statutRatio(s.ratio);
+      s.depassement = s.reel - s.prevu;
+      // Heures de main-d'œuvre : temps au poste × opérateurs du poste.
+      s.surcout = s.depassement > 0 ? coutMO(s.depassement * (s.op.nbOperateurs || 1), taux) : 0;
+    });
+    return parOp;
+  }
+
+  // Par famille de coffret, sur les commandes dont la fabrication est finie
+  // (étape 7 et au-delà) : temps pointé ÷ coffrets lancés, contre le temps
+  // prévu au chiffrage pour les mêmes commandes.
+  function statsFamilles() {
+    var parFam = {};
+    etat.commandes.forEach(function (cmd) {
+      if (cmd.perdue || !(cmd.clos || cmd.etape >= 7)) return;
+      var reel = 0;
+      pointagesDe(cmd).forEach(function (p) { reel += dureePointage(p) || 0; });
+      var lancee = lanceeDe(cmd);
+      if (reel <= 0 || lancee <= 0) return;
+      var nom = String(cmd.famille || "").trim() || "Sans famille";
+      var f = parFam[nom] || (parFam[nom] = { famille: nom, commandes: [], coffrets: 0, reel: 0, prevu: 0 });
+      f.commandes.push(cmd);
+      f.coffrets += lancee;
+      f.reel += reel;
+      f.prevu += chiffrage(cmd).prevu;
+    });
+    return Object.keys(parFam).map(function (k) {
+      var f = parFam[k];
+      f.reelCoffret = Math.round(f.reel / f.coffrets);
+      f.prevuCoffret = Math.round(f.prevu / f.coffrets);
+      f.ratio = f.prevu ? Math.round((f.reel * 1000) / f.prevu) : null;
+      f.statut = statutRatio(f.ratio);
+      return f;
+    }).sort(function (a, b) { return (b.ratio || 0) - (a.ratio || 0); });
+  }
+
+  // Temps d'une commande recalculé avec les moyennes constatées : une
+  // opération déjà mesurée prend son temps réel moyen, les autres gardent
+  // le temps du catalogue.
+  function tempsConstate(cmd, stats) {
+    var total = 0, mesurees = 0, lignes = lignesTravail(cmd);
+    lignes.forEach(function (l) {
+      var s = stats[l.op.id];
+      if (s && s.moyenne !== null) {
+        total += (versEchelle(l.op.tempsReglageMin, 2) || 0) + s.moyenne * l.quantite * l.n;
+        mesurees += 1;
+      } else total += l.prevu;
+    });
+    return { total: total, mesurees: mesurees, nb: lignes.length };
+  }
+
+  function ecartTexte(pm) {
+    if (pm === null || pm === undefined) return "—";
+    var d = pm - 1000;
+    return (d > 0 ? "+" : d < 0 ? "−" : "") + formater(Math.abs(d), 1, 0) + FINE + "%";
+  }
+
+  function vueTempsReels(racine) {
+    var stats = statsOperations();
+    var mesurees = Object.keys(stats).map(function (k) { return stats[k]; });
+    var familles = statsFamilles();
+    var nb = { ok: 0, surveiller: 0, long: 0 };
+    var surcout = 0;
+    mesurees.forEach(function (s) { if (nb[s.statut] !== undefined) nb[s.statut] += 1; surcout += s.surcout || 0; });
+
+    racine.appendChild(h("section", { class: "bandeau-atelier", "aria-label": "Synthèse des temps réels" }, h("div", { class: "tuiles atelier-tuiles" },
+      tuile(mesurees.length + " / " + etat.operations.length, "Opérations mesurées", null, "au moins un pointage terminé"),
+      tuile(String(nb.ok), "Dans l'objectif", nb.ok ? "bon" : null, "réel moyen ≤ temps de référence"),
+      tuile(String(nb.long), "Trop longues", nb.long ? "alerte" : null, "plus de " + formater(SEUIL_TROP_LONG - 1000, 1, 0) + FINE + "% au-dessus de la référence"),
+      tuile(eurosRonds(surcout), "Main-d'œuvre en trop", surcout ? "alerte" : null, "heures pointées au-delà du prévu × " + euros(tauxC()) + "/h"))));
+
+    // Prestations à revoir : ce qui dépasse nettement, le plus coûteux d'abord.
+    var aRevoir = mesurees.filter(function (s) { return s.statut === "long"; }).sort(function (a, b) { return b.surcout - a.surcout || b.ratio - a.ratio; });
+    var famillesLongues = familles.filter(function (f) { return f.statut === "long"; });
+    var revoir = h("section", { class: "carte carte-corps", id: "prestations-a-revoir", style: { marginTop: "16px" } },
+      h("h2", { style: { marginBottom: "4px" } }, "Prestations à revoir"),
+      h("p", { class: "aide", style: { marginBottom: "12px" } }, "Ce qui prend nettement plus que prévu. À rechiffrer plus cher, à faire autrement, ou à arrêter."));
+    if (!aRevoir.length && !famillesLongues.length) {
+      revoir.appendChild(h("p", { class: "vide" }, mesurees.length ? "Rien d'anormal : aucune opération ni famille ne dépasse sa référence de plus de " + formater(SEUIL_TROP_LONG - 1000, 1, 0) + " %." : "Pas encore de mesure : les pointages terminés de l'atelier alimentent ce tableau."));
+    } else {
+      revoir.appendChild(h("ul", { class: "liste-revoir" },
+        aRevoir.map(function (s) {
+          return h("li", { dataset: { op: s.op.id } }, pastille("alerte", ecartTexte(s.ratio)), " ",
+            h("strong", null, s.op.nom), " : " + minutes(s.moyenne) + " par pièce constatées contre " + minutes(s.reference) + (s.objectif !== null ? " d'objectif" : " prévues") +
+            ", sur " + s.nbCommandes + " commande" + (s.nbCommandes > 1 ? "s" : "") + (s.surcout ? " · " + eurosRonds(s.surcout) + " de main-d'œuvre en trop" : "") + ".");
+        }).concat(famillesLongues.map(function (f) {
+          return h("li", { dataset: { famille: f.famille } }, pastille("alerte", ecartTexte(f.ratio)), " ",
+            h("strong", null, f.famille), " : " + minutes(f.reelCoffret) + " par coffret pointées contre " + minutes(f.prevuCoffret) + " prévues, sur " + f.commandes.length + " commande" + (f.commandes.length > 1 ? "s" : "") + ".");
+        }))));
+    }
+    racine.appendChild(revoir);
+
+    // Par opération : temps prévu, réel moyen, objectif à fixer.
+    var ordre = etat.operations.slice().sort(function (a, b) {
+      var sa = stats[a.id], sb = stats[b.id];
+      if (!!sa !== !!sb) return sa ? -1 : 1;
+      if (sa && sb) return (sb.ratio || 0) - (sa.ratio || 0);
+      return a.ordre - b.ordre;
+    });
+    var carteOps = h("section", { class: "carte carte-corps", style: { marginTop: "16px" } },
+      h("h2", { style: { marginBottom: "4px" } }, "Temps par opération"),
+      h("p", { class: "aide", style: { marginBottom: "12px" } }, "Réel moyen = (temps pointé − réglage) ÷ (pièces faites × passages), sur toutes les commandes. Fixez un objectif pour piloter l'atelier ; sans objectif, la référence est le temps prévu. « Utiliser » remplace le temps prévu du catalogue par le réel : les prochains chiffrages en tiendront compte."));
+    carteOps.appendChild(h("div", { class: "defile" }, h("table", { class: "table-ops", id: "table-temps-reels" },
+      h("thead", null, h("tr", null,
+        h("th", null, "Opération"), h("th", null, "Machine"), h("th", { class: "nb" }, "Mesures"), h("th", { class: "nb" }, "Prévu (min/pièce)"),
+        h("th", { class: "nb" }, "Réel moyen"), h("th", null, "Objectif (min/pièce)"), h("th", { class: "nb" }, "Écart"), h("th", null, "État"), h("th", null, ""))),
+      h("tbody", null, ordre.map(function (op) {
+        var s = stats[op.id];
+        var st = STATUTS_TEMPS[s ? s.statut : "inconnu"];
+        var peutUtiliser = s && s.moyenne !== null && s.moyenne > 0 && s.moyenne !== s.prevuUnit;
+        return h("tr", { dataset: { op: op.id } },
+          h("td", null, h("strong", null, op.nom)),
+          h("td", null, op.centreTravail || h("span", { class: "aide" }, "—")),
+          h("td", { class: "nb" }, s ? s.mesures + " · " + s.nbCommandes + " cmd" : "—"),
+          h("td", { class: "nb" }, minutes(versEchelle(op.tempsUnitaireMin, 2))),
+          h("td", { class: "nb" }, s ? h("strong", null, minutes(s.moyenne)) : "—"),
+          h("td", { style: { minWidth: "96px" } }, champOp(op, "objectifMin", "Objectif de " + op.nom + ", en minutes par pièce")),
+          h("td", { class: "nb" }, s ? ecartTexte(s.ratio) : "—"),
+          h("td", null, pastille(st.pastille, st.nom)),
+          h("td", null, peutUtiliser ? bouton("Utiliser " + minutes(s.moyenne), function () {
+            var v = minutesCatalogue(s.moyenne);
+            delete etat.brouillons["op:" + op.id + ":tempsUnitaireMin"];
+            ecrire("operations/" + op.id, { tempsUnitaireMin: v }, op.nom + " : temps prévu passé à " + minutes(s.moyenne));
+          }, { classe: "discret petit", aria: "Utiliser le réel moyen comme temps prévu de " + op.nom, id: "utiliser-" + op.id }) : null));
+      })))));
+    racine.appendChild(carteOps);
+
+    // Par famille : le temps global d'un coffret, pour chiffrer les suivants.
+    var carteFam = h("section", { class: "carte carte-corps", style: { marginTop: "16px" } },
+      h("h2", { style: { marginBottom: "4px" } }, "Temps global par famille de coffret"),
+      h("p", { class: "aide", style: { marginBottom: "12px" } }, "Commandes dont la fabrication est finie (étape 7 et au-delà) : temps pointé ÷ coffrets lancés. C'est la moyenne proposée au chiffrage d'une nouvelle commande de la même famille."));
+    if (!familles.length) carteFam.appendChild(h("p", { class: "vide" }, "Aucune commande fabriquée avec des pointages : la moyenne apparaîtra après la première."));
+    else carteFam.appendChild(h("div", { class: "defile" }, h("table", { id: "table-familles" },
+      h("thead", null, h("tr", null, h("th", null, "Famille"), h("th", { class: "nb" }, "Commandes"), h("th", { class: "nb" }, "Coffrets"),
+        h("th", { class: "nb" }, "Prévu par coffret"), h("th", { class: "nb" }, "Réel par coffret"), h("th", { class: "nb" }, "Écart"), h("th", null, "État"))),
+      h("tbody", null, familles.map(function (f) {
+        var st = STATUTS_TEMPS[f.statut];
+        return h("tr", { dataset: { famille: f.famille } }, h("td", null, h("strong", null, f.famille)), h("td", { class: "nb" }, String(f.commandes.length)),
+          h("td", { class: "nb" }, grouper(f.coffrets)), h("td", { class: "nb" }, minutes(f.prevuCoffret)), h("td", { class: "nb" }, h("strong", null, minutes(f.reelCoffret))),
+          h("td", { class: "nb" }, ecartTexte(f.ratio)), h("td", null, pastille(st.pastille, st.nom)));
+      })))));
+    racine.appendChild(carteFam);
+  }
+
   function vueIndicateurs(racine) {
+    var vue = etat.kpiVue === "temps" ? "temps" : "kpi";
     var periode = PERIODES_KPI.some(function (p) { return p[0] === etat.kpiPeriode; }) ? etat.kpiPeriode : "trimestre";
-    var r = indicateurs(periode);
     racine.appendChild(h("div", { class: "titre-page" },
-      h("div", null, h("h1", null, "Indicateurs"), h("p", { class: "sous-titre" }, "Les chiffres qui pilotent une entreprise industrielle à la commande.")),
-      h("div", { class: "segments", role: "group", "aria-label": "Période" }, PERIODES_KPI.map(function (p) {
+      h("div", null, h("h1", null, "Indicateurs"), h("p", { class: "sous-titre" }, vue === "temps"
+        ? "Ce que l'atelier met vraiment, pour chiffrer juste, fixer des objectifs et repérer les prestations trop longues."
+        : "Les chiffres qui pilotent une entreprise industrielle à la commande.")),
+      vue === "kpi" ? h("div", { class: "segments", role: "group", "aria-label": "Période" }, PERIODES_KPI.map(function (p) {
         return bouton(p[1], function () { etat.kpiPeriode = p[0]; ecrireLocal("fps-kpi-periode", p[0]); rendre(); }, { presse: periode === p[0], ecriture: false, classe: "petit", id: "periode-" + p[0] });
-      }))));
+      })) : null));
+    racine.appendChild(h("div", { class: "sous-onglets", role: "group", "aria-label": "Vue des indicateurs" },
+      bouton("Tableau des indicateurs", function () { etat.kpiVue = "kpi"; ecrireLocal("fps-kpi-vue", "kpi"); rendre(); }, { presse: vue === "kpi", ecriture: false, id: "onglet-kpi" }),
+      bouton("Temps réels et objectifs", function () { etat.kpiVue = "temps"; ecrireLocal("fps-kpi-vue", "temps"); rendre(); }, { presse: vue === "temps", ecriture: false, id: "onglet-temps" })));
+    if (vue === "temps") { vueTempsReels(racine); return; }
+    var r = indicateurs(periode);
 
     racine.appendChild(familleKpi("Commercial", "Vend-on, et transforme-t-on nos devis ?", [
       carteKpi({ nom: "Chiffre d'affaires facturé", valeur: eurosRonds(r.ca), detail: r.nbFactures + " facture" + (r.nbFactures > 1 ? "s" : "") + " sur la période", calcul: "Prix par coffret × coffrets livrés, pour les commandes facturées (étape 9) dans la période. Montants HT." }),
@@ -4706,10 +4954,15 @@
         ecrire("operations/" + op.id, { nbOperateurs: n }, "Opérateurs enregistrés");
         return String(n);
       }
+      if (cle === "objectifMin" && v === "") {
+        if (!op.objectifMin) return null;
+        ecrire("operations/" + op.id, { objectifMin: "" }, "Objectif retiré");
+        return "";
+      }
       if (versEchelle(v, 2) === null) { signaler("« " + saisie + " » n'est pas un temps valide, en minutes.", true); return false; }
       if (v === String(op[cle])) return null;
       var patch = {}; patch[cle] = v;
-      ecrire("operations/" + op.id, patch, "Temps enregistré");
+      ecrire("operations/" + op.id, patch, cle === "objectifMin" ? "Objectif enregistré" : "Temps enregistré");
       return v;
     }, { nu: true, decimal: numerique && cle !== "nbOperateurs", type: cle === "nbOperateurs" ? "number" : "text", aria: libelle, id: "op-" + op.id + "-" + cle });
   }
@@ -4754,12 +5007,14 @@
     }, "« " + nom + " » ajoutée").then(function () { etat.opNouv = { reglage: "5", nb: "1" }; planifierRendu(); }).catch(function () { /* déjà signalé */ });
   }
 
-  function ligneOperationCatalogue(op, i, n) {
+  function ligneOperationCatalogue(op, i, n, stats) {
+    var s = stats && stats[op.id];
     var propose = op.categorieSource === "proposition" || op.centreSource === "proposition";
     var cle = "suppr-op-" + op.id;
     return h("tr", null,
       h("td", { style: { minWidth: "170px" } }, champOp(op, "nom", "Nom de l'opération"), propose ? h("div", { style: { marginTop: "4px" } }, pastille("attente", "à confirmer")) : null),
-      h("td", { style: { minWidth: "88px" } }, champOp(op, "tempsUnitaireMin", "Temps unitaire de " + op.nom + ", en minutes par pièce")),
+      h("td", { style: { minWidth: "88px" } }, champOp(op, "tempsUnitaireMin", "Temps unitaire de " + op.nom + ", en minutes par pièce"),
+        s && s.moyenne !== null ? h("div", { class: "aide constate", title: "Moyenne des pointages terminés, réglage déduit" }, "réel " + minutes(s.moyenne) + " · " + s.nbCommandes + " cmd") : null),
       h("td", { style: { minWidth: "84px" } }, champOp(op, "tempsReglageMin", "Réglage de " + op.nom + ", en minutes")),
       h("td", { style: { minWidth: "76px" } }, champOp(op, "nbOperateurs", "Nombre d'opérateurs de " + op.nom)),
       h("td", { style: { minWidth: "132px" } }, selecteur("cat-" + op.id, [["", "— catégorie —"]].concat(CATEGORIES.map(function (c) { return [c.code, c.n + " · " + c.nom]; })), op.categorie || "",
@@ -4780,6 +5035,7 @@
 
   function reglagesOperations(racine) {
     var aConfirmer = etat.operations.filter(function (op) { return op.categorieSource === "proposition" || op.centreSource === "proposition"; }).length;
+    var stats = statsOperations();
     var carte = h("div", { class: "carte carte-corps" });
     carte.appendChild(h("p", { class: "aide", style: { marginBottom: "12px" } }, "Tout se modifie ici : nom, temps, opérateurs, catégorie, machine. Les flèches déplacent une opération dans sa catégorie. Ces temps servent désormais à tous les calculs, sans passer par le CSV."));
     carte.appendChild(formNouvelleOp());
@@ -4791,7 +5047,7 @@
       carte.appendChild(h("div", { class: "cat-titre" }, cat.n ? h("span", { class: "rang" }, String(cat.n)) : null, h("h4", null, cat.nom + " · " + ops.length)));
       carte.appendChild(h("div", { class: "defile" }, h("table", { class: "table-ops" },
         h("thead", null, h("tr", null, ["Opération", "Temps unitaire (min/pièce)", "Réglage (min)", "Opérateurs", "Catégorie", "Machine", ""].map(function (x) { return h("th", null, x); }))),
-        h("tbody", null, ops.map(function (op, i) { return ligneOperationCatalogue(op, i, ops.length); })))));
+        h("tbody", null, ops.map(function (op, i) { return ligneOperationCatalogue(op, i, ops.length, stats); })))));
     });
     if (!etat.centres.length) carte.appendChild(h("p", { class: "aide", style: { marginTop: "14px" } }, "Aucune machine : créez-les dans l'onglet « Centres de travail » pour les affecter. Le planning par machine en dépend."));
     racine.appendChild(carte);
@@ -5027,6 +5283,7 @@
         var v = d.data() || {};
         return { id: d.id, nom: v.nom || d.id, ordre: typeof v.ordre === "number" ? v.ordre : 0, tempsUnitaireMin: v.tempsUnitaireMin, tempsReglageMin: v.tempsReglageMin,
           nbOperateurs: typeof v.nbOperateurs === "number" ? v.nbOperateurs : 1, centreTravail: v.centreTravail || null, categorie: v.categorie || null,
+          objectifMin: v.objectifMin || "",
           categorieSource: v.categorieSource || (v.categorie ? "gerant" : null),
           centreSource: v.centreSource || (v.centreTravail ? "gerant" : null), actif: v.actif !== false };
       });
