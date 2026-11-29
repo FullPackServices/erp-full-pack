@@ -2419,7 +2419,7 @@
 
     // Alertes
     var groupes = alertesTdb();
-    var etiquette = { critique: "Critique", attente: "À traiter", gris: "Non connecté" };
+    var etiquette = { critique: "Critique", attente: "À traiter", gris: "À renseigner" };
     var alertes = h("section", { class: "tdb-bloc", "aria-label": "Alertes" },
       h("div", { class: "bloc-tete" }, h("h2", null, "Alertes"), h("p", { class: "aide" }, "Ce qui demande une décision aujourd'hui")),
       groupes.length ? h("div", { class: "alertes", id: "tdb-alertes" }, groupes.map(function (g) {
@@ -4408,8 +4408,7 @@
         h("div", { class: "titre-page", style: { marginBottom: 0 } },
           h("div", null, h("div", { class: "aide" }, "Emplacement de stockage"), h("h3", null, e.nom)),
           pastille("neutre", "Stock")),
-        h("div", { class: "citation" }, "Le module Stocks n'est pas encore connecté. Les quantités viendront d'EBP au lot 5 : aucune n'est inventée ici.",
-          h("small", null, "Apparaîtront : référence, essence, dimensions, quantité disponible, réservée et réellement utilisable.")),
+        blocStockEmplacement(e),
         e.note ? h("p", null, e.note) : null,
         etat.planAdmin ? blocImplantation(e, "emplacements") : null,
         etat.planAdmin ? bouton("Supprimer cet emplacement", function () { supprimer("emplacements/" + e.id, "Emplacement supprimé"); etat.machineSel = null; }, { classe: "discret danger petit" }) : null);
@@ -4827,6 +4826,23 @@
       etat.stockOuvert = false;
       planifierRendu();
     }).catch(function () { /* déjà signalé */ });
+  }
+
+  // Articles du volet Stocks dont l'emplacement porte le nom de cet emplacement du plan.
+  function blocStockEmplacement(e) {
+    var nom = String(e.nom || "").trim().toLowerCase();
+    var ici = etat.stocks.filter(function (a) { return a.emplacement && String(a.emplacement).trim().toLowerCase() === nom; });
+    var corps = ici.length
+      ? h("ul", { class: "liste-revoir", id: "stock-emplacement" }, ici.map(function (a) {
+        var st = etatStock(a);
+        return h("li", null, st === "rupture" ? pastille("alerte", "Rupture") : st === "bas" ? pastille("attente", "À commander") : pastille("ok", "Suffisant"), " ",
+          h("strong", null, a.nom), " : " + grouper(Number(a.quantite) || 0) + " " + (a.unite || ""));
+      }))
+      : h("p", { class: "aide", id: "stock-emplacement" }, etat.stocks.length
+        ? "Aucun article n'indique « " + e.nom + " » comme emplacement dans Stocks."
+        : "Aucun article suivi pour l'instant.");
+    return h("div", null, h("h4", { style: { margin: "0 0 6px" } }, "En stock ici"), corps,
+      h("a", { class: "bouton petit", href: "#stocks", style: { marginTop: "8px", display: "inline-block" } }, "Ouvrir les stocks"));
   }
 
   function ouvrirMouvement(a, type) {
@@ -5449,6 +5465,8 @@
     var r = indicateurs("trimestre");
     lignes.push("Indicateurs sur 3 mois : CA facturé " + eurosRonds(r.ca) + ", carnet " + eurosRonds(r.carnet) + ", livraisons à l'heure " + txtPct(r.otd) + ", transformation des devis " + txtPct(r.transfo) +
       ", productivité " + txtPct(r.productivite) + ", rebut " + txtPct(r.rebut) + ", marge réelle moyenne " + txtPct(r.marge) + ", charge des 4 prochaines semaines " + txtPct(r.charge) + ".");
+    var bas = articlesACommander();
+    lignes.push("Stocks : " + etat.stocks.length + " article(s) suivi(s), " + bas.length + " à commander" + (bas.length ? " (" + bas.slice(0, 10).map(function (a) { return a.nom + " " + (Number(a.quantite) || 0) + "/" + (a.seuil === "" ? "?" : a.seuil); }).join(", ") + ")" : "") + ".");
     var machines = etat.centres.map(function (c) { return c.nom + (c.statut && c.statut !== "disponible" ? " (" + c.statut + ")" : ""); });
     if (machines.length) lignes.push("Machines : " + machines.join(", ") + ".");
     var demandes = etat.demandes.filter(function (d) { return d.statut === "nouvelle" || d.statut === "encours"; });
@@ -5461,10 +5479,10 @@
       "Tu es l'assistant intégré à l'ERP de Full Pack Services, une PME d'Épernay qui fabrique à la commande des coffrets et caisses en bois pour les maisons de Champagne. 4 opérateurs en atelier, 20 à 30 commandes par mois.",
       "",
       "Ce que contient l'ERP :",
-      "- Tableau de bord, Indicateurs (commercial, délais, production, qualité, rentabilité), Commandes, Planning (chronologie), Atelier (plan des machines et ordres de fabrication), Assistant, Réglages.",
+      "- Tableau de bord, Indicateurs (commercial, délais, production, qualité, rentabilité, temps réels), Commandes, Planning (chronologie avec numéros de semaine), Atelier (plan des machines et ordres de fabrication), Stocks (articles, seuils, entrées, sorties par commande, inventaires, à commander), Assistant, Réglages.",
       "- Une commande suit 10 étapes : 1 demande client, 2 étude et chiffrage (pièces du coffret et opérations par pièce, prix), 3 BAT et prototype, 4 lancement (quantité commandée + 5 %), 5 fabrication, 6 suivi (pointage), 7 contrôle qualité, 8 conditionnement et livraison, 9 facturation, 10 bilan de marge.",
       "- Temps prévu d'une opération = réglage (5 min, une fois par ordre de fabrication) + temps unitaire × pièces × passages. Main-d'œuvre à 32,50 € HT de l'heure par salarié.",
-      "- Les prix et articles viennent d'EBP (pas encore connecté). Il n'y a pas encore de module Stocks.",
+      "- Les prix et les articles de vente viennent d'EBP (pas encore connecté). Le volet Stocks suit des quantités et des seuils, jamais de prix.",
       "",
       "Données de ce jour :",
       resumeDonnees(),

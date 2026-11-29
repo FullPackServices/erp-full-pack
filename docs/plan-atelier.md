@@ -13,7 +13,7 @@ Trois endroits portent des données, et un seul est dans PostgreSQL.
 | --- | --- | --- |
 | PostgreSQL, `prisma/contract.prisma` | CentreTravail, Operation, Piece, Typologie, FamilleProduit, Essence, Matiere, TypeCoupe, Client, Parametre | Lot 1 appliqué |
 | Stockage du prototype, `prototype/apercu-processus.html` | commandes, pièces, gammes, pointages, centres, opérateurs, types de coupe, paramètres | La vie réelle de la production est ici |
-| EBP | articles, prix, stocks | Pas encore connecté, lot 5 |
+| EBP | articles, prix | Pas encore connecté, lot 5 |
 
 Conséquences, à dire franchement :
 
@@ -21,9 +21,10 @@ Conséquences, à dire franchement :
   `Commande`, `OrdreFabrication` ni `Pointage` dans le contrat. Les ordres de
   fabrication vivent dans le prototype, où ils se déduisent des pièces et de
   leurs opérations ; ils ne sont stockés nulle part comme tels.
-- **Il n'existe pas de module Stocks.** `Matiere` porte un prix et des
-  dimensions, jamais une quantité. Rien, ni dans la base ni dans le
-  prototype, ne sait ce qui est en stock.
+- **Le module Stocks existe dans le prototype seulement** (collections
+  `stocks` et `mouvementsStock` : quantités, seuils, mouvements, jamais de
+  prix). Le contrat Prisma n'a pas encore de modèle de stock ; `Matiere` porte
+  un prix et des dimensions, jamais une quantité.
 - **La machine existe déjà** : c'est `CentreTravail`, que chaque `Operation`
   désigne par `centreTravailId`. Il ne faut donc surtout pas créer un second
   référentiel de machines.
@@ -93,7 +94,8 @@ bande « machines hors du plan », à poser d'un geste.
 
 - **Zone** : nom, rectangle, ordre d'affichage.
 - **Emplacement de stockage** : nom, zone, rectangle, note. Il ne porte
-  aucune quantité : celles-ci viendront du module Stocks.
+  aucune quantité : le plan affiche les articles du volet Stocks dont
+  l'emplacement porte son nom.
 
 ### Paramètres
 
