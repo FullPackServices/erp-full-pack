@@ -291,6 +291,9 @@
 
   .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
   .grille .large { grid-column: 1 / -1; }
+  .grille > .champ { align-content: start; }
+  .grille > .champ > span:first-child { min-height: 2.6em; line-height: 1.3; }
+  .grille > .champ > .aide { margin-top: 2px; }
   .dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .dims4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 
@@ -676,9 +679,9 @@
   .gantt { padding: 0; overflow: hidden; }
   .gantt-barre { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--bord); }
   .gantt-mois { font-family: var(--titre); font-weight: 500; font-size: 18px; text-transform: capitalize; }
-  .gantt-defile { overflow-x: auto; position: relative; overscroll-behavior-x: contain; }
+  .gantt-defile { overflow: auto; position: relative; overscroll-behavior: contain; height: calc(100vh - 150px); min-height: 640px; }
   .gantt-toile { position: relative; }
-  .gantt-tete { position: relative; height: 60px; border-bottom: 1px solid var(--bord); background: var(--carte); }
+  .gantt-tete { position: sticky; top: 0; z-index: 6; height: 60px; border-bottom: 1px solid var(--bord); background: var(--carte); }
   .gantt-coin { position: sticky; left: 0; z-index: 4; width: 232px; height: 100%; display: flex; align-items: flex-end; padding: 0 16px 10px; background: var(--carte); box-shadow: 1px 0 0 var(--bord); font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--doux); }
   .gantt-mois-tick { position: absolute; top: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .gantt-jour { position: absolute; top: 32px; height: 22px; line-height: 22px; text-align: center; font-size: 12px; color: var(--doux); font-variant-numeric: tabular-nums; }
@@ -688,21 +691,21 @@
   .gantt-fonds { position: absolute; top: 0; bottom: 0; left: 0; right: 0; pointer-events: none; z-index: 0; }
   .gantt-fonds > span { position: absolute; top: 0; bottom: 0; background: var(--neutre-pale); opacity: 0.6; }
   .gantt-aujourdhui { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--rouge-auj); opacity: 0.85; }
-  .gantt-rang { position: relative; height: 48px; border-bottom: 1px solid var(--bord); z-index: 1; }
+  .gantt-rang { position: relative; height: 64px; border-bottom: 1px solid var(--bord); z-index: 1; }
   .gantt-nom { position: sticky; left: 0; z-index: 3; width: 232px; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 16px; background: var(--carte); box-shadow: 1px 0 0 var(--bord); text-decoration: none; color: inherit; min-width: 0; }
   a.gantt-nom:hover .gantt-txt strong { text-decoration: underline; text-underline-offset: 3px; }
   .gantt-pastille { flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.14); }
   .gantt-txt { min-width: 0; display: grid; line-height: 1.3; }
   .gantt-txt strong { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gantt-txt small { font-size: 12px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gantt-rang .chrono-barre-cmd { position: absolute; top: 11px; height: 26px; border-radius: 7px; display: flex; align-items: center; padding: 0 9px; font-size: 12.5px; font-weight: 600; color: #262422; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2); cursor: grab; touch-action: pan-y; user-select: none; white-space: nowrap; overflow: hidden; z-index: 2; }
+  .gantt-rang .chrono-barre-cmd { position: absolute; top: 17px; height: 30px; border-radius: 7px; display: flex; align-items: center; padding: 0 9px; font-size: 12.5px; font-weight: 600; color: #262422; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2); cursor: grab; touch-action: pan-y; user-select: none; white-space: nowrap; overflow: hidden; z-index: 2; }
   .gantt-rang .chrono-barre-cmd:hover { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.28), 0 2px 6px rgba(0,0,0,0.12); }
   .gantt-rang .chrono-barre-cmd.glisse { opacity: 0.85; z-index: 5; cursor: grabbing; }
   .gantt-rang .chrono-barre-cmd.fixe { box-shadow: inset 4px 0 0 #262422; }
-  .gantt-charge-rang { height: 64px; border-bottom: 0; }
+  .gantt-charge-rang { height: 84px; border-bottom: 0; }
   .gantt-charge-barre { position: absolute; bottom: 8px; background: var(--serie-1); opacity: 0.5; border-radius: 3px 3px 0 0; }
   .gantt-charge-barre.sature { background: var(--rouge-auj); opacity: 0.8; }
-  .gantt-cap { position: absolute; left: 232px; right: 0; top: 12px; border-top: 1px dashed var(--doux); opacity: 0.6; }
+  .gantt-cap { position: absolute; left: 232px; right: 0; top: 14px; border-top: 1px dashed var(--doux); opacity: 0.6; }
   .gantt-pied { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 12px 16px; border-top: 1px solid var(--bord); }
   .gantt-pied .legende { margin: 0; }
 
