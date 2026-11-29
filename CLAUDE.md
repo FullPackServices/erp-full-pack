@@ -145,8 +145,7 @@ documents). Couleurs du planning : par essence de bois, définies dans
 Tableau de bord : maquette validée à relire avant intégration, dans
 `prototype/maquette-tableau-de-bord.html`. Ses chiffres sont des exemples ;
 l'intégration doit les calculer depuis les commandes, les pointages et le
-planning. Les alertes « stocks insuffisants » restent non connectées tant que
-le module Stocks n'existe pas.
+planning. Les alertes « stocks insuffisants » viennent du volet Stocks.
 
 Demandes d'évolution : l'Assistant de la maquette range les idées du gérant
 dans la collection `demandes` de l'artefact
@@ -166,6 +165,18 @@ pointé ÷ coffrets lancés des commandes fabriquées (étape 7+). Le chiffrage
 d'une commande propose le temps recalculé avec ces moyennes, et la moyenne de
 sa famille. « Utiliser » remplace le temps prévu du catalogue par le réel :
 c'est le gérant qui décide, rien ne change seul.
+
+Tableau de bord : mise en page de `prototype/maquette-tableau-de-bord.html`
+(4 indicateurs, évolution CA / commandes / heures prévues et réalisées par
+semaine, mois, année ou période libre, suivi de production, machines, alertes),
+tous les chiffres calculés. Les graphiques d'activité de l'ancien tableau sont
+sous Indicateurs. Le planning affiche les numéros de semaine ISO (S48…).
+
+Stocks : volet « Stocks » de la maquette (collections `stocks` et
+`mouvementsStock`). Quantités entières et seuils seulement, jamais de prix
+(EBP reste la source) : entrées, sorties rattachées à une commande, inventaires,
+liste « À commander » par fournisseur, alerte au tableau de bord. À reprendre
+dans le lot 5 : rapprochement avec les articles EBP.
 
 Plan d'atelier : la maquette porte une vue de dessus interactive des 16
 machines, en SVG, à l'échelle, dans un seul rectangle « Atelier » (les zones

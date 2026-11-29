@@ -678,16 +678,116 @@
 
   /* ----------------------------------------------- Planning, lecture simple */
   .gantt { padding: 0; overflow: hidden; }
+
+  /* Tableau de bord : mise en page de la maquette validée. */
+  .tdb { --attente-pale: #fdf3d6; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tdb { --attente-pale: #3b3216; } }
+  :root[data-theme="dark"] .tdb { --attente-pale: #3b3216; }
+  .tdb .tn { font-variant-numeric: tabular-nums; }
+  .tdb-entete { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .tdb-marque { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .tdb-plaque { background: #fff; border-radius: 12px; padding: 8px 10px; border: 1px solid var(--bord); flex: none; }
+  .tdb-plaque img { display: block; width: 116px; height: auto; }
+  .tdb-entete h1 { font-size: 28px; margin: 0; }
+  .tdb .dates { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 10px; }
+  .tdb .dates[hidden] { display: none; }
+  .tdb .dates label { display: grid; gap: 4px; font-size: 12.5px; color: var(--doux); font-weight: 600; }
+  .tdb .dates .erreur { color: var(--statut-critique); font-size: 13px; font-weight: 600; }
+  .tdb .quatre { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .tdb a.carte-kpi { display: block; text-decoration: none; color: inherit; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 16px 18px; min-width: 0; transition: border-color 0.15s; }
+  .tdb a.carte-kpi:hover, .tdb .prod-tuiles a:hover, .tdb .machine:hover { border-color: var(--orange); }
+  .tdb .kpi-nom { font-size: 13.5px; color: var(--doux); font-weight: 500; display: flex; justify-content: space-between; gap: 8px; }
+  .tdb .kpi-nom span:last-child { color: var(--pale); }
+  .tdb .kpi-val { font-family: var(--titre); font-size: 32px; font-weight: 500; line-height: 1.1; margin-top: 6px; letter-spacing: -0.01em; }
+  .tdb .kpi-sub { font-size: 13px; color: var(--doux); margin-top: 6px; }
+  .tdb .kpi-alerte .kpi-val { color: var(--statut-critique); }
+  .tdb-bloc { margin-top: 22px; }
+  .tdb-bloc:first-of-type { margin-top: 0; }
+  .tdb .bloc-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tdb .bloc-tete h2 { font-size: 17px; margin: 0; }
+  .tdb .grille-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .tdb .carte-tdb { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+  .tdb .carte-tdb h2 { font-size: 17px; margin: 0; }
+  .tdb .titre-lien { color: inherit; text-decoration: none; display: inline-flex; gap: 6px; align-items: baseline; }
+  .tdb .titre-lien:hover h2 { text-decoration: underline; text-underline-offset: 3px; }
+  .tdb .total { font-family: var(--titre); font-size: 22px; font-weight: 500; margin: 2px 0 8px; }
+  .tdb .legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--doux); margin-bottom: 6px; }
+  .tdb .legende i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .tdb svg.graphique { width: 100%; height: auto; display: block; overflow: visible; }
+  .tdb svg text { fill: var(--doux); font-size: 11.5px; font-family: var(--corps); }
+  .tdb svg .valeur { fill: var(--texte); font-weight: 600; }
+  .tdb svg .grille { stroke: var(--grille); stroke-width: 1; }
+  .tdb svg .axe { stroke: var(--axe); stroke-width: 1; }
+  .tdb svg .marque:hover { opacity: 0.8; }
+  .tdb details { margin-top: 8px; font-size: 13px; color: var(--doux); }
+  .tdb details summary { cursor: pointer; padding: 4px 0; }
+  .tdb details table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  .tdb details th, .tdb details td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--bord); font-variant-numeric: tabular-nums; }
+  .tdb details th:first-child, .tdb details td:first-child { text-align: left; }
+  .tdb .prod-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .tdb .prod-tuiles a { display: block; text-decoration: none; color: inherit; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  .tdb .prod-tuiles .v { font-family: var(--titre); font-size: 26px; font-weight: 500; line-height: 1.1; margin-top: 4px; }
+  .tdb .prod-tuiles .q { font-size: 13px; color: var(--doux); }
+  .tdb .barre-charge { height: 8px; border-radius: 4px; background: var(--neutre-pale); margin-top: 8px; overflow: hidden; }
+  .tdb .barre-charge span { display: block; height: 100%; background: var(--serie-2); border-radius: 4px; }
+  .tdb .machines { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .tdb .machine { display: block; text-decoration: none; color: inherit; border: 1px solid var(--bord); border-left-width: 5px; border-radius: 9px; padding: 9px 10px; background: var(--carte); min-width: 0; }
+  .tdb .machine .nom { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+  .tdb .machine .etat { font-size: 12px; color: var(--doux); margin-top: 3px; overflow-wrap: anywhere; }
+  .tdb .machine.occupee { border-left-color: var(--serie-2); }
+  .tdb .machine.libre { border-left-color: var(--statut-bon); }
+  .tdb .machine.maint { border-left-color: var(--statut-juste); }
+  .tdb .machine.arret { border-left-color: var(--pale); }
+  .tdb .etiquettes { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--doux); margin: 4px 0 10px; }
+  .tdb .etiquettes span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  .tdb .alertes { display: grid; gap: 10px; }
+  .tdb .groupe { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; }
+  .tdb .groupe h3 { font-size: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0; }
+  .tdb .pastille-tdb { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 20px; white-space: nowrap; }
+  .tdb .pastille-tdb.critique { background: var(--alerte-pale); color: var(--alerte); }
+  .tdb .pastille-tdb.attente { background: var(--attente-pale); color: var(--texte); }
+  .tdb .pastille-tdb.gris { background: var(--neutre-pale); color: var(--doux); }
+  .tdb .ligne-alerte { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--bord); }
+  .tdb .ligne-alerte:first-of-type { border-top: 0; }
+  .tdb .ligne-alerte .texte { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+  .tdb .ligne-alerte .texte small { display: block; color: var(--doux); font-size: 12.5px; }
+  .tdb .ouvrir { font: inherit; font-size: 13px; font-weight: 600; color: var(--texte); background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 8px; padding: 6px 11px; min-height: 36px; text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; }
+  .tdb .ouvrir:hover { border-color: var(--orange); }
+  .tdb-pied { margin-top: 22px; font-size: 12.5px; color: var(--doux); border-top: 1px solid var(--bord); padding-top: 12px; }
+  @media (max-width: 600px) { .tdb .kpi-val { font-size: 28px; } .tdb .ligne-alerte { grid-template-columns: minmax(0, 1fr); } .tdb .ouvrir { justify-self: start; } }
+  .quatre-stock { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 800px) { .quatre-stock { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .barre-stock { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 16px 0 12px; }
+  .barre-stock .filtres { margin: 0; }
+  .recherche-stock { min-width: 260px; flex: 0 1 340px; font: inherit; font-size: 14px; color: var(--texte); background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 8px; padding: 8px 12px; min-height: 40px; }
+  #table-stocks td .nombre { max-width: 84px; }
+  #table-stocks td .actions { flex-wrap: nowrap; }
+  .stock-qte { white-space: nowrap; min-width: 110px; }
+  .stock-qte .qte { font-size: 18px; }
+  .jauge-stock { height: 6px; border-radius: 3px; background: var(--neutre-pale); margin-top: 6px; overflow: hidden; }
+  .jauge-stock span { display: block; height: 100%; border-radius: 3px; background: var(--statut-bon); }
+  .jauge-stock.bas span { background: var(--orange); }
+  .jauge-stock.rupture span { background: var(--alerte); }
+  .form-mouvement { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; background: var(--neutre-pale); border-radius: 10px; padding: 12px 14px; }
+  .form-mouvement > strong { flex: 1 1 100%; }
+  .form-mouvement .champ { flex: 1 1 160px; }
+  .groupe-fournisseur h3 { font-size: 15px; margin: 12px 0 4px; }
   .gantt-barre { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--bord); }
+  .gantt-titre { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .gantt-sem-auj { font-size: 13px; font-weight: 700; color: #fff; background: var(--orange); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
   .gantt-mois { font-family: var(--titre); font-weight: 500; font-size: 18px; text-transform: capitalize; }
   .gantt-defile { overflow: auto; position: relative; overscroll-behavior: contain; height: calc(100vh - 150px); min-height: 640px; }
   .gantt-toile { position: relative; }
-  .gantt-tete { position: sticky; top: 0; z-index: 6; height: 60px; border-bottom: 1px solid var(--bord); background: var(--carte); }
+  .gantt-tete { position: sticky; top: 0; z-index: 6; height: 80px; border-bottom: 1px solid var(--bord); background: var(--carte); }
   .gantt-coin { position: sticky; left: 0; z-index: 4; width: 232px; height: 100%; display: flex; align-items: flex-end; padding: 0 16px 10px; background: var(--carte); box-shadow: 1px 0 0 var(--bord); font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--doux); }
-  .gantt-mois-tick { position: absolute; top: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-  .gantt-jour { position: absolute; top: 32px; height: 22px; line-height: 22px; text-align: center; font-size: 12px; color: var(--doux); font-variant-numeric: tabular-nums; }
+  .gantt-mois-tick { position: absolute; top: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .gantt-semaine { position: absolute; top: 31px; height: 20px; line-height: 20px; padding: 0 8px; font-size: 12px; font-weight: 700; color: var(--doux); letter-spacing: 0.02em; white-space: nowrap; border-left: 2px solid var(--bord); font-variant-numeric: tabular-nums; }
+  .gantt-semaine.courante { color: var(--texte); border-left-color: var(--orange); }
+  .gantt-semaine.courante b { background: var(--orange); color: #fff; border-radius: 999px; padding: 1px 8px; }
+  .gantt-lundi { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--bord); opacity: 0.9; }
+  .gantt-jour { position: absolute; top: 54px; height: 22px; line-height: 22px; text-align: center; font-size: 12px; color: var(--doux); font-variant-numeric: tabular-nums; }
   .gantt-jour.we { color: var(--pale); }
-  .gantt-jour.auj { top: 31px; height: 24px; line-height: 24px; background: var(--rouge-auj); color: #fff; font-weight: 700; border-radius: 999px; }
+  .gantt-jour.auj { top: 53px; height: 24px; line-height: 24px; background: var(--rouge-auj); color: #fff; font-weight: 700; border-radius: 999px; }
   .gantt-corps { position: relative; }
   .gantt-fonds { position: absolute; top: 0; bottom: 0; left: 0; right: 0; pointer-events: none; z-index: 0; }
   .gantt-fonds > span { position: absolute; top: 0; bottom: 0; background: var(--neutre-pale); opacity: 0.6; }
@@ -952,6 +1052,7 @@
     centres: [], operateurs: [], typesCoupe: [], parametres: {},
     commandes: [], cmdParId: {},
     pointages: [],
+    stocks: [], mouvementsStock: [], stockNouveau: {}, stockOuvert: false, stockMouv: null, stockMouvSaisie: {}, stockFiltre: "tous", stockRecherche: "",
     brouillons: {}, engages: {},
     piecesLocales: {},
     selPiece: {},
@@ -964,6 +1065,8 @@
     planZoom: lireLocal("fps-plan-zoom") || "mois", chronoX: null, chronoZoom: null,
     kpiPeriode: lireLocal("fps-kpi-periode") || "trimestre",
     kpiVue: lireLocal("fps-kpi-vue") || "kpi",
+    tdbPeriode: ["semaine", "mois", "annee", "perso"].indexOf(lireLocal("fps-tdb-periode")) !== -1 ? lireLocal("fps-tdb-periode") : "mois",
+    tdbDu: lireLocal("fps-tdb-du") || "", tdbAu: lireLocal("fps-tdb-au") || "",
     acces: { charge: false, doc: null, proprietaire: null, erreur: null },
     demandes: [], opNouv: { reglage: "5", nb: "1" },
     chat: (function () { try { var c = JSON.parse(lireLocal("fps-chat") || "[]"); return Array.isArray(c) ? c.filter(function (m) { return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"; }) : []; } catch (e) { return []; } })(),
@@ -1625,6 +1728,12 @@
       if (!opv) return undefined;
       return opv[mo[2]] === undefined || opv[mo[2]] === null ? "" : opv[mo[2]];
     }
+    if (cle.indexOf("stocks:") === 0) {
+      var ms = cle.split(":");
+      var art = etat.stocks.filter(function (x) { return x.id === ms[1]; })[0];
+      if (!art) return undefined;
+      return art[ms[2]] === undefined || art[ms[2]] === null ? "" : art[ms[2]];
+    }
     if (cle.indexOf("centres:") === 0 || cle.indexOf("emplacements:") === 0) {
       var m = cle.split(":");
       var doc = (m[0] === "centres" ? etat.centres : etat.emplacements).filter(function (x) { return x.id === m[1]; })[0];
@@ -1865,6 +1974,7 @@
     planning: "M3 5h14v12H3zM3 9h14M7 3v4M13 3v4M6 12h3M6 15h5",
     assistant: "M3 4h14v10H8l-4 3v-3H3zM7 8h6M7 11h4",
     atelier: "M4 16l6-6M9 4l7 7M12 3l5 5-3 3-5-5zM3 17l2-2",
+    stocks: "M3 7l7-4 7 4v7l-7 4-7-4zM3 7l7 4 7-4M10 11v7",
     reglages: "M3 6h8M14 6h3M3 14h3M9 14h8M12 4v4M7 12v4"
   };
 
@@ -1874,7 +1984,7 @@
     var v = etat.route.vue;
     var actif = v === "commande" || v === "nouvelle" ? "commandes" : v;
     var enFab = etat.commandes.filter(function (c) { return active(c) && c.etape === 5; }).length;
-    [["tableau", "Tableau de bord"], ["indicateurs", "Indicateurs"], ["commandes", "Commandes"], ["planning", "Planning"], ["atelier", "Atelier"], ["assistant", "Assistant"], ["reglages", "Réglages"]].forEach(function (o) {
+    [["tableau", "Tableau de bord"], ["indicateurs", "Indicateurs"], ["commandes", "Commandes"], ["planning", "Planning"], ["atelier", "Atelier"], ["stocks", "Stocks"], ["assistant", "Assistant"], ["reglages", "Réglages"]].forEach(function (o) {
       nav.appendChild(h("a", { href: "#" + o[0], "aria-current": actif === o[0] ? "page" : null },
         s("svg", { viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, s("path", { d: ICONES[o[0]] })),
         o[1],
@@ -1915,6 +2025,7 @@
       else if (v === "indicateurs") vueIndicateurs(contenu);
       else if (v === "assistant") vueAssistant(contenu);
       else if (v === "atelier") vueAtelier(contenu);
+      else if (v === "stocks") vueStocks(contenu);
       else if (v === "reglages") vueReglages(contenu);
       else if (v === "nouvelle") vueNouvelle(contenu);
       else if (v === "commande") vueCommande(contenu, etat.route.id);
@@ -1942,24 +2053,390 @@
   // Vue : tableau de bord
   // ===================================================================
 
+  // ===================================================================
+  // Vue : tableau de bord. Mise en page de la maquette validée
+  // (prototype/maquette-tableau-de-bord.html) ; chaque chiffre est calculé
+  // depuis les commandes, les pointages, le planning et les stocks.
+  // ===================================================================
+
+  var PERIODES_TDB = [["semaine", "Semaine"], ["mois", "Mois"], ["annee", "Année"], ["perso", "Personnalisée"]];
+  var fmtMoisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short" });
+  var fmtJourCourt = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
+  var fmtJourMois = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+
+  function sansPoint(t) { return String(t).replace(".", ""); }
+  function majuscule(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function lundiDe(d) { var j = jourCalendaire(d); return ajouterJours(j, -((j.getDay() + 6) % 7)); }
+  function debutMois(a, m) { return new Date(a, m, 1); }
+
+  // Tranches de la période : des jours, des semaines (numéro ISO) ou des mois.
+  function periodeTdb() {
+    var auj = jourCalendaire(new Date());
+    var cle = etat.tdbPeriode;
+    var p = { cle: cle, tranches: [], erreur: false };
+    var tranche = function (a, b, label, titre) { p.tranches.push({ debut: a, fin: b, label: label, titre: titre || label }); };
+    var parSemaines = function (debut, fin) {
+      for (var c = debut; c < fin;) {
+        var suivant = ajouterJours(lundiDe(c), 7);
+        if (suivant > fin) suivant = fin;
+        tranche(c, suivant, "S" + numeroSemaine(c), "Semaine " + numeroSemaine(c) + " · du " + fmtJourMois.format(c) + " au " + fmtJourMois.format(ajouterJours(suivant, -1)));
+        c = suivant;
+      }
+    };
+    var parMois = function (debut, fin) {
+      for (var c = debut; c < fin;) {
+        var suivant = debutMois(c.getFullYear(), c.getMonth() + 1);
+        if (suivant > fin) suivant = fin;
+        tranche(c, suivant, sansPoint(fmtMoisCourt.format(c)) + (p.cle === "annee" ? "" : " " + String(c.getFullYear()).slice(2)), majuscule(fmtMoisAn.format(c)));
+        c = suivant;
+      }
+    };
+    if (cle === "semaine") {
+      var l = lundiDe(auj);
+      for (var i = 0; i < 7; i++) { var d = ajouterJours(l, i); tranche(d, ajouterJours(d, 1), majuscule(sansPoint(fmtJourCourt.format(d))), majuscule(fmtSemaine.format(d))); }
+      p.debut = l; p.fin = ajouterJours(l, 7); p.precDebut = ajouterJours(l, -7); p.precFin = l;
+      p.nom = "la semaine " + numeroSemaine(auj); p.precedent = "semaine précédente";
+    } else if (cle === "annee") {
+      p.debut = debutMois(auj.getFullYear(), auj.getMonth() - 11); p.fin = debutMois(auj.getFullYear(), auj.getMonth() + 1);
+      parMois(p.debut, p.fin);
+      p.precDebut = debutMois(auj.getFullYear(), auj.getMonth() - 23); p.precFin = p.debut;
+      p.nom = "les 12 derniers mois"; p.precedent = "12 mois précédents";
+    } else if (cle === "perso") {
+      var du = dateDe(etat.tdbDu), au = dateDe(etat.tdbAu);
+      if (!du || !au || du > au) { p.erreur = true; du = ajouterJours(auj, -60); au = auj; }
+      p.debut = du; p.fin = ajouterJours(au, 1);
+      var jours = ecartJours(p.debut, p.fin);
+      if (jours <= 84) parSemaines(p.debut, p.fin); else parMois(p.debut, p.fin);
+      p.precDebut = ajouterJours(p.debut, -jours); p.precFin = p.debut;
+      p.nom = "du " + fmtJourMois.format(du) + " au " + fmtJourMois.format(au); p.precedent = "période précédente";
+    } else {
+      p.debut = debutMois(auj.getFullYear(), auj.getMonth()); p.fin = debutMois(auj.getFullYear(), auj.getMonth() + 1);
+      parSemaines(p.debut, p.fin);
+      p.precDebut = debutMois(auj.getFullYear(), auj.getMonth() - 1); p.precFin = p.debut;
+      p.nom = "ce mois-ci"; p.precedent = "mois précédent";
+    }
+    return p;
+  }
+
+  // Séries par tranche. Chiffre d'affaires en centimes, temps en centièmes de minute.
+  function seriesTdb(p) {
+    var n = p.tranches.length;
+    var zeros = function () { var a = []; for (var i = 0; i < n; i++) a.push(0); return a; };
+    var r = { ca: zeros(), cmd: zeros(), prevu: zeros(), reel: zeros(), caPrec: 0, termines: 0, margePrix: 0, margeEuros: 0, nbMarge: 0 };
+    var jourDe = function (iso) { var t = Date.parse(iso); return isNaN(t) ? null : jourCalendaire(new Date(t)); };
+    var rang = function (d) {
+      if (!d) return -1;
+      for (var i = 0; i < n; i++) if (d >= p.tranches[i].debut && d < p.tranches[i].fin) return i;
+      return -1;
+    };
+    etat.commandes.forEach(function (c) {
+      var jf = c.factureeLe ? jourDe(c.factureeLe) : null;
+      if (jf) {
+        var b = bilan(c);
+        if (b.prixFacture !== null) {
+          var i = rang(jf);
+          if (i >= 0) r.ca[i] += b.prixFacture;
+          else if (jf >= p.precDebut && jf < p.precFin) r.caPrec += b.prixFacture;
+        }
+      }
+      var jc = c.creeLe ? jourDe(c.creeLe) : null;
+      if (jc && rang(jc) >= 0) {
+        r.cmd[rang(jc)] += 1;
+        if (!c.perdue && (c.etape >= 3 || c.clos)) {
+          var ch = chiffrage(c);
+          if (ch.prix !== null && ch.marge !== null) { r.margePrix += ch.prix; r.margeEuros += ch.marge; r.nbMarge += 1; }
+        }
+      }
+      lignesTravail(c).forEach(function (l) {
+        var su = suiviLigne(c, l.piece, l.op, l.quantite);
+        if (su.statut !== "terminee" || !su.reel) return;
+        var fin = null;
+        su.pointages.forEach(function (pt) { if (pt.fin) { var t = Date.parse(pt.fin); if (!isNaN(t) && (fin === null || t > fin)) fin = t; } });
+        var k = fin === null ? -1 : rang(jourCalendaire(new Date(fin)));
+        if (k >= 0) { r.prevu[k] += l.prevu; r.reel[k] += su.reel; }
+      });
+      if (c.etape >= 5 || c.clos) {
+        ordresFabrication(c).forEach(function (of) {
+          var fin = null, tout = of.lignes.length > 0;
+          of.lignes.forEach(function (l) {
+            var su = suiviLigne(c, l.piece, l.op, l.quantite);
+            if (su.statut !== "terminee") { tout = false; return; }
+            su.pointages.forEach(function (pt) { if (pt.fin) { var t = Date.parse(pt.fin); if (!isNaN(t) && (fin === null || t > fin)) fin = t; } });
+          });
+          if (tout && fin !== null && rang(jourCalendaire(new Date(fin))) >= 0) r.termines += 1;
+        });
+      }
+    });
+    return r;
+  }
+
+  // ---- Graphiques (SVG, construits sans innerHTML)
+  function eurK(e) { return e >= 1000 ? formater(Math.round(e / 100), 1, 0) + FINE + "k€" : String(Math.round(e)) + FINE + "€"; }
+  function eurEntier(e) { return grouper(Math.round(e)) + FINE + "€"; }
+  function heuresC(c) { return formater(Math.round(c / 600), 1, 0) + FINE + "h"; }
+
+  function svgCourbe(labels, valeurs, fmt, nomSerie) {
+    var W = 640, H = 230, g = 40, b = 26, haut = 22;
+    var max = Math.max.apply(null, valeurs) * 1.12 || 1;
+    var x = function (i) { return g + (i + 0.5) * ((W - g - 10) / labels.length); };
+    var y = function (v) { return H - b - (v / max) * (H - b - haut); };
+    var kids = [];
+    for (var k = 0; k <= 3; k++) {
+      var v = (max / 1.12) * k / 3, yy = y(v);
+      kids.push(s("line", { class: "grille", x1: g, x2: W, y1: yy, y2: yy }));
+      kids.push(s("text", { x: g - 6, y: yy + 4, "text-anchor": "end" }, eurK(v)));
+    }
+    var pts = valeurs.map(function (v, i) { return x(i) + "," + y(v); }).join(" ");
+    var aire = "M" + x(0) + "," + y(valeurs[0]) + " " + valeurs.map(function (v, i) { return "L" + x(i) + "," + y(v); }).join(" ") + " L" + x(valeurs.length - 1) + "," + (H - b) + " L" + x(0) + "," + (H - b) + "Z";
+    kids.push(s("path", { d: aire, fill: "var(--serie-1)", opacity: "0.12" }));
+    kids.push(s("polyline", { points: pts, fill: "none", stroke: "var(--serie-1)", "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    valeurs.forEach(function (v, i) {
+      kids.push(s("circle", { class: "marque", cx: x(i), cy: y(v), r: 4.5, fill: "var(--carte)", stroke: "var(--serie-1)", "stroke-width": "2.5" }, s("title", null, labels[i].titre + " : " + fmt(v))));
+    });
+    // Une valeur écrite au dernier point : un chiffre par point serait illisible.
+    var dernier = valeurs.length - 1;
+    kids.push(s("text", { class: "valeur", x: x(dernier), y: y(valeurs[dernier]) - 10, "text-anchor": "middle" }, fmt(valeurs[dernier])));
+    labels.forEach(function (l, i) { if (labels.length <= 14) kids.push(s("text", { x: x(i), y: H - 6, "text-anchor": "middle" }, l.label)); });
+    return s.apply(null, ["svg", { class: "graphique", viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Évolution du chiffre d'affaires" }].concat(kids));
+  }
+
+  function barreArrondie(x, base, hauteur, larg, r, couleur, titre) {
+    var hh = Math.max(0, hauteur);
+    var d = hh <= r ? "M" + x + "," + base + "h" + larg + "v" + (-hh) + "h" + (-larg) + "z"
+      : "M" + x + "," + base + "v" + (-(hh - r)) + "q0,-" + r + " " + r + ",-" + r + "h" + (larg - 2 * r) + "q" + r + ",0 " + r + "," + r + "v" + (hh - r) + "z";
+    return s("path", { class: "marque", d: d, fill: couleur }, s("title", null, titre));
+  }
+
+  function svgColonnes(labels, valeurs) {
+    var W = 640, H = 230, g = 30, b = 26, haut = 22;
+    var max = Math.max.apply(null, valeurs) * 1.15 || 1;
+    var pas = (W - g - 6) / labels.length, larg = Math.min(26, pas * 0.56);
+    var kids = [s("line", { class: "axe", x1: g, x2: W, y1: H - b, y2: H - b })];
+    valeurs.forEach(function (v, i) {
+      var hauteur = (v / max) * (H - b - haut), x = g + i * pas + (pas - larg) / 2;
+      kids.push(barreArrondie(x, H - b, hauteur, larg, 4, "var(--serie-1)", labels[i].titre + " : " + v + " commande" + (v > 1 ? "s" : "")));
+      kids.push(s("text", { class: "valeur", x: x + larg / 2, y: H - b - hauteur - 6, "text-anchor": "middle" }, String(v)));
+      if (labels.length <= 14) kids.push(s("text", { x: x + larg / 2, y: H - 6, "text-anchor": "middle" }, labels[i].label));
+    });
+    return s.apply(null, ["svg", { class: "graphique", viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Commandes reçues" }].concat(kids));
+  }
+
+  function svgGroupes(labels, prevu, reel) {
+    var W = 640, H = 230, g = 30, b = 26, haut = 18;
+    var max = Math.max.apply(null, prevu.concat(reel)) * 1.12 || 1;
+    var pas = (W - g - 6) / labels.length, larg = Math.min(16, pas * 0.34);
+    var kids = [s("line", { class: "axe", x1: g, x2: W, y1: H - b, y2: H - b })];
+    labels.forEach(function (l, i) {
+      var x0 = g + i * pas + pas / 2 - larg - 1;
+      [[prevu[i], "var(--serie-1)", "Prévue", 0], [reel[i], "var(--serie-2)", "Réalisée", larg + 2]].forEach(function (c) {
+        kids.push(barreArrondie(x0 + c[3], H - b, (c[0] / max) * (H - b - haut), larg, 3, c[1], l.titre + " · " + c[2] + " : " + formater(Math.round(c[0] * 10), 1, 0) + FINE + "h"));
+      });
+      if (labels.length <= 14) kids.push(s("text", { x: g + i * pas + pas / 2, y: H - 6, "text-anchor": "middle" }, l.label));
+    });
+    return s.apply(null, ["svg", { class: "graphique", viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Heures prévues et réalisées" }].concat(kids));
+  }
+
+  function tableauSimple(entetes, lignes) {
+    return h("table", null, h("thead", null, h("tr", null, entetes.map(function (e) { return h("th", null, e); }))),
+      h("tbody", null, lignes.map(function (l) { return h("tr", null, l.map(function (c) { return h("td", null, c); })); })));
+  }
+
+  function carteKpiTdb(href, nom, quand, valeur, sous, alerte, id) {
+    return h("a", { class: "carte-kpi" + (alerte ? " kpi-alerte" : ""), href: href, id: id || null },
+      h("div", { class: "kpi-nom" }, h("span", null, nom), h("span", null, quand)),
+      h("div", { class: "kpi-val tn" }, valeur),
+      h("div", { class: "kpi-sub" }, sous));
+  }
+
+  function alertesTdb() {
+    var auj = jourCalendaire(new Date());
+    var groupes = [];
+    var texteJours = function (n) { return n + " jour" + (n > 1 ? "s" : ""); };
+    var echeanceLong = function (iso) { var d = dateDe(iso); return d ? fmtJourMois.format(d) + " (S" + numeroSemaine(d) + ")" : "—"; };
+    var ouvrirCmd = function (c) { return { href: "#commande-" + c.id, texte: "Ouvrir la commande" }; };
+
+    // Retards : échéance dépassée, puis retard annoncé par le planning.
+    var retards = etat.commandes.filter(enRetardEcheance).sort(function (a, b) { return a.echeance < b.echeance ? -1 : 1; });
+    var lignesR = retards.map(function (c) {
+      var n = ecartJours(dateDe(c.echeance), auj);
+      return { titre: c.numero + " · " + (c.client || "Client à renseigner"), detail: "Livraison prévue le " + echeanceLong(c.echeance) + " · dépassée de " + texteJours(n), lien: ouvrirCmd(c) };
+    });
+    var dejaRetard = {};
+    retards.forEach(function (c) { dejaRetard[c.id] = true; });
+    var plan = planning();
+    plan.lignes.filter(function (l) { return l.statut === "retard" && !dejaRetard[l.cmd.id]; }).forEach(function (l) {
+      lignesR.push({ titre: l.cmd.numero + " · " + (l.cmd.client || "Client à renseigner"), detail: "Livraison le " + echeanceLong(l.cmd.echeance) + " · fin estimée le " + echeanceLong(ymd(l.fin)) + " d'après le planning", lien: ouvrirCmd(l.cmd) });
+    });
+    if (lignesR.length) groupes.push({ id: "alerte-retards", titre: "Commandes en retard", n: lignesR.length, genre: "critique", icone: "✕", lignes: lignesR });
+
+    // Livraisons dans les 10 prochains jours.
+    var imminentes = etat.commandes.filter(function (c) {
+      if (!active(c) || !c.echeance || c.etape >= 9 || dejaRetard[c.id]) return false;
+      var n = ecartJours(auj, dateDe(c.echeance));
+      return n >= 0 && n <= 10;
+    }).sort(function (a, b) { return a.echeance < b.echeance ? -1 : 1; });
+    if (imminentes.length) groupes.push({ id: "alerte-imminentes", titre: "Livraisons imminentes", n: imminentes.length, genre: "attente", icone: "◷", lignes: imminentes.map(function (c) {
+      var n = ecartJours(auj, dateDe(c.echeance));
+      var avance = "";
+      if (c.etape === 5) {
+        var lg = lignesTravail(c), finies = lg.filter(function (l) { return suiviLigne(c, l.piece, l.op, l.quantite).statut === "terminee"; }).length;
+        avance = lg.length ? " · fabrication à " + Math.round((finies * 100) / lg.length) + " %" : "";
+      }
+      return { titre: c.numero + " · " + (c.client || "Client à renseigner"), detail: "Livraison le " + echeanceLong(c.echeance) + " · " + (n === 0 ? "aujourd'hui" : "dans " + texteJours(n)) + " · étape " + c.etape + " " + ETAPES[Math.min(c.etape, 10) - 1].court + avance, lien: ouvrirCmd(c) };
+    }) });
+
+    // Stocks : branchés sur le volet Stocks.
+    if (!etat.stocks.length) {
+      groupes.push({ id: "alerte-stocks", titre: "Stocks insuffisants", n: null, genre: "gris", icone: "◌", lignes: [
+        { titre: "Aucun article suivi", detail: "Ajoutez vos matières et fournitures dans Stocks avec leur seuil : l'ERP vous alertera ici quand il faudra commander.", lien: { href: "#stocks", texte: "Ouvrir les stocks" } }] });
+    } else {
+      var bas = articlesACommander().sort(function (a, b) { return (etatStock(a) === "rupture" ? 0 : 1) - (etatStock(b) === "rupture" ? 0 : 1) || a.nom.localeCompare(b.nom, "fr"); });
+      if (bas.length) groupes.push({ id: "alerte-stocks", titre: "Stocks insuffisants", n: bas.length, genre: bas.some(function (a) { return etatStock(a) === "rupture"; }) ? "critique" : "attente", icone: "◌",
+        lignes: bas.map(function (a) {
+          return { titre: a.nom + (etatStock(a) === "rupture" ? " · rupture" : ""), detail: grouper(Number(a.quantite) || 0) + " " + (a.unite || "") + " en stock · seuil " + (a.seuil === "" || a.seuil === undefined ? "non fixé" : a.seuil) + (a.fournisseur ? " · " + a.fournisseur : ""), lien: { href: "#stocks", texte: "Ouvrir les stocks" } };
+        }) });
+    }
+
+    // Production : rebuts, contrôles non conformes, pointages restés ouverts.
+    var prod = [];
+    etat.commandes.forEach(function (c) {
+      var nc = CONTROLES.filter(function (k) { return (c.controles || {})[k.cle] && c.controles[k.cle].statut === "non-conforme"; });
+      var rb = rebuts(c);
+      if (nc.length || rb) prod.push({ titre: (nc.length ? "Contrôle « " + nc[0].nom.toLowerCase() + " » non conforme" : "Rebut") + " · " + c.numero, detail: rb ? rb + " pièce" + (rb > 1 ? "s" : "") + " rebutée" + (rb > 1 ? "s" : "") + " sur la commande" : "À traiter avant la livraison", lien: ouvrirCmd(c) });
+    });
+    etat.pointages.filter(function (pt) { return !pt.fin && Date.now() - Date.parse(pt.debut) > 8 * 3600000; }).forEach(function (pt) {
+      var c = etat.cmdParId[pt.commandeId], op = etat.opParId[pt.operationId];
+      prod.push({ titre: "Pointage ouvert depuis plus de 8 h · " + (op ? op.nom : "opération"), detail: [c ? c.numero : null, pt.operateur ? "opérateur " + pt.operateur : null].filter(Boolean).join(", "), lien: { href: "#atelier", texte: "Ouvrir l'atelier" } });
+    });
+    if (prod.length) groupes.push({ id: "alerte-production", titre: "Problèmes de production", n: prod.length, genre: "critique", icone: "⚠", lignes: prod });
+    return groupes;
+  }
+
   function vueTableau(racine) {
     var cmds = etat.commandes;
-    var actives = cmds.filter(active);
-    var acceptees = cmds.filter(function (c) { return !c.perdue && (c.etape >= 3 || c.clos); });
-    var perdues = cmds.filter(function (c) { return c.perdue; });
-    var carnet = 0, enFabMontant = 0;
-    actives.forEach(function (c) {
-      if (c.etape < 3 || c.factureeLe) return;
-      var ch = chiffrage(c);
-      if (ch.prix !== null) { carnet += ch.prix; if (c.etape === 5) enFabMontant += ch.prix; }
-    });
-    var devis = actives.filter(function (c) { return c.etape === 2; });
-    var montantDevis = 0;
-    devis.forEach(function (c) { var ch = chiffrage(c); if (ch.prix !== null) montantDevis += ch.prix; });
-    var plan = planning();
-    var aRisque = plan.lignes.filter(function (l) { return l.statut === "retard"; }).length;
-    var retardEch = actives.filter(enRetardEcheance).length;
+    var auj = jourCalendaire(new Date());
+    var p = periodeTdb();
+    var sr = seriesTdb(p);
+    var libelles = p.tranches.map(function (t) { return { label: t.label, titre: t.titre }; });
+    var somme = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+    var ca = somme(sr.ca), nbCmd = somme(sr.cmd), prevuT = somme(sr.prevu), reelT = somme(sr.reel);
 
+    // En-tête : logo, titre, période
+    var dates = h("div", { class: "dates", id: "tdb-dates", hidden: etat.tdbPeriode !== "perso" },
+      h("label", null, "Du", h("input", { type: "date", id: "tdb-du", value: etat.tdbDu, onchange: function (ev) { etat.tdbDu = ev.target.value; ecrireLocal("fps-tdb-du", etat.tdbDu); rendre(); } })),
+      h("label", null, "Au", h("input", { type: "date", id: "tdb-au", value: etat.tdbAu, onchange: function (ev) { etat.tdbAu = ev.target.value; ecrireLocal("fps-tdb-au", etat.tdbAu); rendre(); } })),
+      p.erreur ? h("span", { class: "erreur", id: "tdb-erreur" }, "La date de début est après la date de fin.") : null);
+    var tete = h("div", { class: "tdb-entete" },
+      h("div", { class: "tdb-marque" },
+        h("div", { class: "tdb-plaque" }, h("img", { alt: "Full Pack Services", width: "208", height: "120", src: LOGO_SRC })),
+        h("div", null, h("h1", null, "Tableau de bord"), h("p", { class: "sous-titre" }, "L'atelier et les affaires en un coup d'œil · semaine " + numeroSemaine(auj)))),
+      h("div", null,
+        h("div", { class: "segments", role: "group", "aria-label": "Période" }, PERIODES_TDB.map(function (o) {
+          return bouton(o[1], function () { etat.tdbPeriode = o[0]; ecrireLocal("fps-tdb-periode", o[0]); rendre(); }, { presse: etat.tdbPeriode === o[0], ecriture: false, id: "tdb-p-" + o[0] });
+        })), dates));
+
+    // Indicateurs principaux
+    var actives = cmds.filter(active);
+    var enFab = actives.filter(function (c) { return c.etape === 5; }).length;
+    var devis = actives.filter(function (c) { return c.etape === 2; }).length;
+    var retards = cmds.filter(enRetardEcheance);
+    var plan = planning();
+    var retardPlan = plan.lignes.filter(function (l) { return l.statut === "retard" && !retards.some(function (c) { return c.id === l.cmd.id; }); }).length;
+    var nbRetard = retards.length + retardPlan;
+    var pire = retards.reduce(function (m, c) { return Math.max(m, ecartJours(dateDe(c.echeance), auj)); }, 0);
+    var variation = sr.caPrec > 0 ? Math.round(((ca - sr.caPrec) * 100) / sr.caPrec) : null;
+    var margePm = sr.margePrix ? Math.round((sr.margeEuros * 1000) / sr.margePrix) : null;
+    var kpis = h("section", { class: "tdb-bloc", "aria-label": "Indicateurs principaux" }, h("div", { class: "quatre" },
+      carteKpiTdb("#indicateurs", "Chiffre d'affaires", "HT facturé", eurosRonds(ca),
+        variation === null ? (ca ? "Rien de facturé sur la " + p.precedent : "Aucune commande facturée sur la période") : (variation >= 0 ? "+" : "−") + Math.abs(variation) + " % par rapport au " + p.precedent, false, "tdb-kpi-ca"),
+      carteKpiTdb("#commandes", "Commandes en cours", "aujourd'hui", String(actives.length), enFab + " en fabrication · " + devis + " devis en attente", false, "tdb-kpi-cours"),
+      carteKpiTdb("#commandes", "Commandes en retard", "à traiter", String(nbRetard), nbRetard ? (retards.length ? "dont " + retards.length + " livraison" + (retards.length > 1 ? "s" : "") + " dépassée" + (retards.length > 1 ? "s" : "") + ", jusqu'à " + pire + " jour" + (pire > 1 ? "s" : "") : "d'après le planning") : "Aucune commande en retard", nbRetard > 0, "tdb-kpi-retard"),
+      carteKpiTdb("#indicateurs", "Marge estimée", "sur la période", margePm === null ? "—" : pourMille(margePm),
+        margePm === null ? "Aucune commande acceptée reçue sur la période" : eurosRonds(sr.margeEuros) + " de marge prévue au chiffrage · " + sr.nbMarge + " commande" + (sr.nbMarge > 1 ? "s" : ""), false, "tdb-kpi-marge")));
+
+    // Évolution
+    var vide = function (texte) { return h("p", { class: "vide", style: { padding: "34px 0", textAlign: "center" } }, texte); };
+    var eurosSerie = sr.ca.map(function (c) { return c / 100; });
+    var heuresPrevu = sr.prevu.map(function (c) { return c / 6000; }), heuresReel = sr.reel.map(function (c) { return c / 6000; });
+    var evolution = h("section", { class: "tdb-bloc", "aria-label": "Évolution de l'activité" },
+      h("div", { class: "bloc-tete" }, h("h2", null, "Évolution de l'activité"), h("p", { class: "aide", id: "tdb-periode" }, "Sur " + p.nom)),
+      h("div", { class: "grille-3" },
+        h("div", { class: "carte-tdb" },
+          h("a", { class: "titre-lien", href: "#indicateurs" }, h("h2", null, "Chiffre d'affaires")),
+          h("div", { class: "total tn" }, eurosRonds(ca)),
+          ca ? svgCourbe(libelles, eurosSerie, eurEntier) : vide("Aucune commande facturée sur la période."),
+          h("details", null, h("summary", null, "Voir les chiffres"), tableauSimple(["Période", "CA HT"], p.tranches.map(function (t, i) { return [t.titre, eurosRonds(sr.ca[i])]; })))),
+        h("div", { class: "carte-tdb" },
+          h("a", { class: "titre-lien", href: "#commandes" }, h("h2", null, "Commandes reçues")),
+          h("div", { class: "total tn" }, nbCmd + " commande" + (nbCmd > 1 ? "s" : "")),
+          nbCmd ? svgColonnes(libelles, sr.cmd) : vide("Aucune commande reçue sur la période."),
+          h("details", null, h("summary", null, "Voir les chiffres"), tableauSimple(["Période", "Commandes"], p.tranches.map(function (t, i) { return [t.titre, String(sr.cmd[i])]; })))),
+        h("div", { class: "carte-tdb" },
+          h("a", { class: "titre-lien", href: "#indicateurs" }, h("h2", null, "Production prévue et réalisée")),
+          h("div", { class: "total tn" }, heuresC(reelT) + " réalisées sur " + heuresC(prevuT)),
+          h("div", { class: "legende" }, h("span", null, h("i", { style: { background: "var(--serie-1)" } }), "Prévue"), h("span", null, h("i", { style: { background: "var(--serie-2)" } }), "Réalisée")),
+          prevuT ? svgGroupes(libelles, heuresPrevu, heuresReel) : vide("Aucune opération terminée sur la période."),
+          h("p", { class: "aide" }, "Opérations terminées : temps prévu contre temps pointé."),
+          h("details", null, h("summary", null, "Voir les chiffres"), tableauSimple(["Période", "Prévu", "Réalisé"], p.tranches.map(function (t, i) { return [t.titre, heuresC(sr.prevu[i]), heuresC(sr.reel[i])]; }))))));
+
+    // Suivi de la production
+    var travaux = travauxAtelier(), charges = {};
+    var machines = etat.centres.map(function (c) { return etatMachine(c, travaux, charges); });
+    var nbMach = { production: 0, disponible: 0, maintenance: 0, arret: 0 };
+    machines.forEach(function (m) { nbMach[m.statut] = (nbMach[m.statut] || 0) + 1; });
+    var enCoursOF = 0;
+    cmds.forEach(function (c) {
+      if (!active(c) || c.etape !== 5) return;
+      ordresFabrication(c).forEach(function (of) {
+        if (of.lignes.some(function (l) { return suiviLigne(c, l.piece, l.op, l.quantite).statut !== "terminee"; })) enCoursOF += 1;
+      });
+    });
+    var charge4 = 0, j4 = 0;
+    for (var d = new Date(plan.depart.getTime()); j4 < 20; d = ajouterJours(d, 1)) {
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      charge4 += plan.charge[ymd(d)] || 0; j4++;
+    }
+    var taux4 = plan.capJour ? Math.round((charge4 * 100) / (plan.capJour * 20)) : null;
+    var tuilesProd = h("div", { class: "prod-tuiles" },
+      h("a", { href: "#atelier", id: "tdb-of-cours" }, h("div", { class: "q" }, "Ordres de fabrication en cours"), h("div", { class: "v tn" }, String(enCoursOF)), h("div", { class: "q" }, "sur " + nbMach.production + " machine" + (nbMach.production > 1 ? "s" : "") + " occupée" + (nbMach.production > 1 ? "s" : ""))),
+      h("a", { href: "#atelier", id: "tdb-of-finis" }, h("div", { class: "q" }, "Terminés sur la période"), h("div", { class: "v tn" }, String(sr.termines)), h("div", { class: "q" }, "ordres de fabrication")),
+      h("a", { href: "#planning", id: "tdb-of-retard" }, h("div", { class: "q" }, "En retard"), h("div", { class: "v tn", style: nbRetard ? { color: "var(--statut-critique)" } : null }, String(nbRetard)), h("div", { class: "q" }, "par rapport au planning")),
+      h("a", { href: "#planning", id: "tdb-charge" }, h("div", { class: "q" }, "Charge globale, 4 semaines"), h("div", { class: "v tn" }, taux4 === null ? "—" : taux4 + " %"),
+        h("div", { class: "barre-charge", "aria-hidden": "true" }, h("span", { style: { width: Math.min(100, taux4 || 0) + "%" } }))));
+    var classeMach = { production: "occupee", disponible: "libre", maintenance: "maint", arret: "arret" };
+    var carteMach = h("div", { class: "carte-tdb", style: { marginTop: "12px" } },
+      h("a", { class: "titre-lien", href: "#atelier" }, h("h2", null, "Machines")),
+      h("div", { class: "etiquettes", style: { marginTop: "8px" } },
+        h("span", { style: { "--c": "var(--serie-2)" } }, "Occupée · " + nbMach.production), h("span", { style: { "--c": "var(--statut-bon)" } }, "Disponible · " + nbMach.disponible),
+        h("span", { style: { "--c": "var(--statut-juste)" } }, "En maintenance · " + nbMach.maintenance), h("span", { style: { "--c": "var(--pale)" } }, "À l'arrêt · " + nbMach.arret)),
+      machines.length ? h("div", { class: "machines", id: "tdb-machines" }, machines.map(function (m) {
+        var detail = STATUTS_MACHINE[m.statut].nom;
+        if (m.statut === "production" && m.enCours[0]) detail += " · " + m.enCours[0].cmd.numero + "-" + m.enCours[0].ligne.piece.code;
+        return h("a", { class: "machine " + classeMach[m.statut], href: "#atelier", dataset: { machine: m.centre.id } }, h("div", { class: "nom" }, m.centre.nom), h("div", { class: "etat" }, detail));
+      })) : h("p", { class: "vide" }, "Aucune machine : créez les centres de travail dans Réglages."));
+    var production = h("section", { class: "tdb-bloc", "aria-label": "Suivi de la production" },
+      h("div", { class: "bloc-tete" }, h("h2", null, "Suivi de la production"), h("p", { class: "aide" }, "Ordres de fabrication et machines, à l'instant")), tuilesProd, carteMach);
+
+    // Alertes
+    var groupes = alertesTdb();
+    var etiquette = { critique: "Critique", attente: "À traiter", gris: "Non connecté" };
+    var alertes = h("section", { class: "tdb-bloc", "aria-label": "Alertes" },
+      h("div", { class: "bloc-tete" }, h("h2", null, "Alertes"), h("p", { class: "aide" }, "Ce qui demande une décision aujourd'hui")),
+      groupes.length ? h("div", { class: "alertes", id: "tdb-alertes" }, groupes.map(function (g) {
+        return h("div", { class: "groupe", id: g.id }, h("h3", null, g.titre + " ", h("span", { class: "pastille-tdb " + g.genre }, g.icone + " " + (g.n !== null ? g.n + " · " : "") + etiquette[g.genre])),
+          g.lignes.slice(0, 6).map(function (l) {
+            return h("div", { class: "ligne-alerte" }, h("div", { class: "texte" }, l.titre, h("small", null, l.detail)), l.lien ? h("a", { class: "ouvrir", href: l.lien.href }, l.lien.texte) : null);
+          }), g.lignes.length > 6 ? h("p", { class: "aide", style: { marginTop: "6px" } }, "… et " + (g.lignes.length - 6) + " autre" + (g.lignes.length - 6 > 1 ? "s" : "") + ".") : null);
+      })) : h("div", { class: "carte vide", id: "tdb-aucune-alerte" }, "Rien ne demande de décision aujourd'hui."));
+
+    racine.appendChild(h("div", { class: "tdb" }, tete, kpis, evolution, production, alertes,
+      h("p", { class: "tdb-pied" }, "Chaque chiffre est calculé depuis les commandes, les pointages, le planning et les stocks de l'ERP. La production compare, sur les opérations terminées, le temps prévu au temps réellement pointé.")));
+  }
+
+  // Graphiques d'activité (étapes, temps prévu et réel, marges, clients), sous les indicateurs.
+  function graphiquesActivite(racine) {
+    var cmds = etat.commandes;
+    var actives = cmds.filter(active);
     var prevuT = 0, reelT = 0;
     var parCat = {};
     CATEGORIES.forEach(function (c) { parCat[c.code] = { a: 0, b: 0 }; });
@@ -1973,36 +2450,8 @@
         if (k) { parCat[k].a += l.prevu; parCat[k].b += su.reel; }
       });
     });
-    var productivite = reelT ? Math.round((prevuT * 1000) / reelT) : null;
-    var lancees = 0, rebutees = 0;
-    cmds.forEach(function (c) { if (c.etape >= 8 || c.clos) { lancees += lanceeDe(c); rebutees += rebuts(c); } });
-    var tauxRebut = lancees ? Math.round((rebutees * 1000) / lancees) : null;
-    var transfo = acceptees.length + perdues.length ? Math.round((acceptees.length * 1000) / (acceptees.length + perdues.length)) : null;
     var closes = cmds.filter(function (c) { return c.clos; });
     var marges = closes.map(function (c) { return { c: c, b: bilan(c) }; }).filter(function (x) { return x.b.marge !== null; });
-    var margeMoy = marges.length ? Math.round(marges.reduce(function (a, x) { return a + (x.b.margePm || 0); }, 0) / marges.length) : null;
-    var caFacture = 0;
-    cmds.forEach(function (c) { if (c.factureeLe) { var b = bilan(c); if (b.prixFacture !== null) caFacture += b.prixFacture; } });
-
-    racine.appendChild(h("div", { class: "titre-page" },
-      h("div", null, h("h1", null, "Tableau de bord"), h("p", { class: "sous-titre" }, "L'atelier et les affaires en un coup d'œil."))));
-
-    racine.appendChild(h("div", { class: "heros" },
-      h("div", null, h("div", { class: "valeur" }, eurosRonds(carnet)), h("div", { class: "quoi" }, "Carnet de commandes HT : devis acceptés, pas encore facturés")),
-      h("div", { class: "actions" },
-        tuileMini(eurosRonds(enFabMontant), "en fabrication"),
-        tuileMini(eurosRonds(montantDevis), devis.length + " devis en attente"),
-        tuileMini(eurosRonds(caFacture), "facturé"))));
-
-    racine.appendChild(h("div", { class: "tuiles sept", style: { marginTop: "14px" } },
-      tuile(String(actives.length), "Commandes en cours"),
-      tuile(String(actives.filter(function (c) { return c.etape === 5; }).length), "En fabrication"),
-      tuile(String(Math.max(aRisque, retardEch)), "En retard ou à risque", aRisque || retardEch ? "alerte" : null,
-        aRisque ? aRisque + " d'après le planning" : retardEch ? "échéance dépassée" : "d'après le planning"),
-      tuile(pourMille(transfo), "Devis transformés", null, acceptees.length + " accepté" + (acceptees.length > 1 ? "s" : "") + " · " + perdues.length + " refusé" + (perdues.length > 1 ? "s" : "")),
-      tuile(productivite === null ? "—" : pourMille(productivite), "Productivité", productivite !== null && productivite >= 1000 ? "bon" : null, "temps prévu ÷ temps réel"),
-      tuile(pourMille(tauxRebut), "Taux de rebut", null, rebutees + " pièces rebutées"),
-      tuile(pourMille(margeMoy), "Marge réelle moyenne", margeMoy !== null && margeMoy < 0 ? "alerte" : margeMoy !== null ? "bon" : null, closes.length + " bilans clôturés")));
 
     var grille = h("div", { class: "grille-graphiques", style: { marginTop: "16px" } });
 
@@ -2049,6 +2498,7 @@
 
     racine.appendChild(grille);
   }
+
 
   function tuileMini(v, quoi) {
     return h("div", { style: { minWidth: "130px" } }, h("div", { style: { fontSize: "20px", fontWeight: "600" } }, v), h("div", { class: "aide" }, quoi));
@@ -3137,6 +3587,15 @@
   var ZOOMS_PLAN = { semaine: 64, mois: 38, trimestre: 15 };
   var JOUR_MS = 86400000;
 
+  // Numéro de semaine ISO 8601 : la semaine du jeudi, la première est celle du 4 janvier.
+  function numeroSemaine(d) {
+    var j = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    var jourSem = j.getUTCDay() || 7;
+    j.setUTCDate(j.getUTCDate() + 4 - jourSem);
+    var an0 = Date.UTC(j.getUTCFullYear(), 0, 1);
+    return Math.ceil(((j - an0) / JOUR_MS + 1) / 7);
+  }
+
   function jourCalendaire(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
   function ajouterJours(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function ecartJours(a, b) { return Math.round((jourCalendaire(b) - jourCalendaire(a)) / JOUR_MS); }
@@ -3183,7 +3642,7 @@
     };
     var defiler = function (jours) { defile.scrollBy({ left: jours * px, behavior: "smooth" }); };
     var saut = zoom === "trimestre" ? 28 : 7;
-    carte.appendChild(h("div", { class: "gantt-barre" }, mois,
+    carte.appendChild(h("div", { class: "gantt-barre" }, h("div", { class: "gantt-titre" }, mois, h("span", { class: "gantt-sem-auj", id: "semaine-courante" }, "Semaine " + numeroSemaine(auj) + " en cours")),
       h("div", { class: "actions" },
         h("div", { class: "segments", role: "group", "aria-label": "Échelle" }, [["semaine", "Semaine"], ["mois", "Mois"], ["trimestre", "Trimestre"]].map(function (z) {
           return bouton(z[1], function () { etat.planZoom = z[0]; ecrireLocal("fps-plan-zoom", z[0]); etat.chronoX = null; rendre(); }, { presse: zoom === z[0], ecriture: false, classe: "petit", id: "zoom-" + z[0] });
@@ -3203,6 +3662,13 @@
       if (zoom !== "trimestre" || d.getDay() === 1 || estAuj) {
         var largeurJour = estAuj ? 24 : px;
         entete.appendChild(h("span", { class: "gantt-jour" + (we ? " we" : "") + (estAuj ? " auj" : ""), style: { left: xJour(d) + (px - largeurJour) / 2 + "px", width: largeurJour + "px" } }, String(d.getDate())));
+      }
+      if (d.getDay() === 1) {
+        var ns = numeroSemaine(d), courante = ns === numeroSemaine(auj) && ecartJours(d, auj) >= 0 && ecartJours(d, auj) < 7;
+        var etiquette = zoom === "semaine" ? "Semaine " + ns : "S" + ns;
+        entete.appendChild(h("span", { class: "gantt-semaine" + (courante ? " courante" : ""), dataset: { semaine: String(ns) }, style: { left: xJour(d) + "px" },
+          title: "Semaine " + ns + " : du " + fmtSemaine.format(d) + " au " + fmtSemaine.format(ajouterJours(d, 6)) }, courante ? h("b", null, etiquette) : etiquette));
+        fonds.appendChild(h("span", { class: "gantt-lundi", style: { left: xJour(d) + "px" } }));
       }
       if (we) fonds.appendChild(h("span", { style: { left: xJour(d) + "px", width: px + "px" } }));
     }
@@ -3224,7 +3690,7 @@
       ligne.appendChild(h("a", {
         href: "#commande-" + c.id, class: "chrono-barre-cmd" + (l.fixe ? " fixe" : ""), draggable: "false",
         style: { left: x0 + "px", width: Math.max(px - 4, x1 - x0) + "px", background: couleur },
-        title: [c.client, c.numero, c.produit].filter(Boolean).join(" · ") + "\n" + fmtSemaine.format(l.debut) + " → " + fmtSemaine.format(l.fin) + " · " + l.jours + " j" +
+        title: [c.client, c.numero, c.produit].filter(Boolean).join(" · ") + "\n" + fmtSemaine.format(l.debut) + " (S" + numeroSemaine(l.debut) + ") → " + fmtSemaine.format(l.fin) + " (S" + numeroSemaine(l.fin) + ") · " + l.jours + " j" +
           (l.fixe ? "\nDate fixée à la main : glissez pour la changer" : "\nGlissez pour déplacer"),
         dataset: { cmd: c.id, jour: ymd(l.debut), numero: c.numero }
       }, (x1 - x0) >= 40 ? h("span", null, l.jours + " j") : null));
@@ -3279,11 +3745,11 @@
         var stt = STATUTS_PLAN[l.statut];
         return h("tr", null,
           h("td", null, h("a", { href: "#commande-" + l.cmd.id, style: { color: "inherit", whiteSpace: "nowrap" } }, h("strong", null, l.cmd.numero)), " ", l.cmd.client, h("br"), h("span", { class: "aide" }, ETAPES[l.cmd.etape - 1].court + " · " + heuresTexte(l.reste))),
-          h("td", null, fmtSemaine.format(l.debut), h("br"), l.fixe
+          h("td", null, fmtSemaine.format(l.debut) + " · S" + numeroSemaine(l.debut), h("br"), l.fixe
             ? bouton("Fixée · replacer seule", function () { ecrire("commandes/" + l.cmd.id, { debutPlanifie: null }, l.cmd.numero + " replacée automatiquement"); }, { classe: "discret petit", titre: "Retirer la date fixée à la main" })
             : h("span", { class: "aide" }, "automatique")),
-          h("td", null, fmtSemaine.format(l.fin)),
-          h("td", null, l.echeance ? fmtSemaine.format(l.echeance) : "—"),
+          h("td", null, fmtSemaine.format(l.fin) + " · S" + numeroSemaine(l.fin)),
+          h("td", null, l.echeance ? fmtSemaine.format(l.echeance) + " · S" + numeroSemaine(l.echeance) : "—"),
           h("td", null, pastille(stt.pastille, stt.libelle)));
       })))) : h("p", { class: "aide" }, "Rien à ordonnancer."));
     deux.appendChild(tab);
@@ -4249,6 +4715,293 @@
 
 
   // ===================================================================
+  // Stocks : matières, quincaillerie, finition, emballage.
+  // Ici, des quantités et des seuils, jamais de prix : EBP reste la source
+  // des articles et des prix (règle du CLAUDE.md), donc aucune table de
+  // prix n'est touchée et l'opérateur peut saisir ses sorties.
+  // Quantités entières, dans l'unité de l'article.
+  // ===================================================================
+
+  var CATEGORIES_STOCK = ["Panneaux et bois", "Quincaillerie", "Finition", "Emballage", "Consommables", "Autre"];
+  var UNITES_STOCK = ["panneau", "pièce", "boîte", "litre", "kg", "mètre", "rouleau"];
+  var TYPES_MOUVEMENT = {
+    entree: { nom: "Entrée", signe: "+", pastille: "ok" },
+    sortie: { nom: "Sortie", signe: "−", pastille: "attente" },
+    inventaire: { nom: "Inventaire", signe: "=", pastille: "neutre" }
+  };
+
+  function entierPositif(texte) {
+    var v = String(texte === undefined || texte === null ? "" : texte).trim();
+    if (!/^\d+$/.test(v)) return null;
+    var n = Number(v);
+    return isFinite(n) && n <= 1e9 ? n : null;
+  }
+
+  // État d'un article : rupture à zéro, « à commander » au seuil ou en dessous.
+  function etatStock(a) {
+    var q = Number(a.quantite) || 0;
+    var seuil = a.seuil === "" || a.seuil === undefined || a.seuil === null ? null : Number(a.seuil);
+    if (q <= 0) return "rupture";
+    if (seuil !== null && !isNaN(seuil) && q <= seuil) return "bas";
+    return "ok";
+  }
+
+  // À commander : de quoi revenir à deux fois le seuil (au moins une unité).
+  function quantiteACommander(a) {
+    var seuil = Number(a.seuil) || 0;
+    return Math.max(1, seuil * 2 - (Number(a.quantite) || 0));
+  }
+
+  function articlesACommander() {
+    return etat.stocks.filter(function (a) { return etatStock(a) !== "ok"; });
+  }
+
+  function mouvementsDuJour() {
+    var j = aujourdhui();
+    return etat.mouvementsStock.filter(function (m) { return String(m.le || "").slice(0, 10) === j || ymd(new Date(m.le)) === j; });
+  }
+
+  function enregistrerMouvement(article, type, saisie, motif, commandeId) {
+    var q = entierPositif(saisie);
+    if (q === null || (type !== "inventaire" && q === 0)) { signaler("Indiquez une quantité entière, sans virgule.", true); return false; }
+    var avant = Number(article.quantite) || 0;
+    var apres = type === "entree" ? avant + q : type === "sortie" ? avant - q : q;
+    if (apres < 0) { signaler("Stock insuffisant : il n'en reste que " + grouper(avant) + " " + (article.unite || "") + ".", true); return false; }
+    var delta = apres - avant;
+    if (type === "inventaire" && delta === 0) { signaler("Le stock compté est déjà celui de l'ERP.", false); return true; }
+    var cmd = commandeId ? etat.cmdParId[commandeId] : null;
+    var id = nouvelId("mv-");
+    ecrire("stocks/" + article.id, { quantite: apres, modifieLe: maintenant() });
+    creer("mouvementsStock/" + id, {
+      articleId: article.id, articleNom: article.nom, unite: article.unite || "", type: type, delta: delta, apres: apres,
+      motif: String(motif || "").trim(), commandeId: cmd ? cmd.id : "", commandeNumero: cmd ? cmd.numero : "",
+      operateur: etat.operateur || "", le: maintenant()
+    }).catch(function () { /* déjà signalé */ });
+    // Valeur visible sans attendre le retour de la base.
+    article.quantite = apres;
+    signaler(article.nom + " : " + grouper(apres) + " " + (article.unite || "") + " en stock");
+    return true;
+  }
+
+  function champArticle(a, cle, libelle, o) {
+    o = o || {};
+    return champ("stocks:" + a.id + ":" + cle, libelle, function () { return a[cle] === undefined || a[cle] === null ? "" : a[cle]; }, function (saisie) {
+      var v = String(saisie).trim();
+      if (cle === "nom") {
+        if (!v) { signaler("Le nom ne peut pas être vide.", true); return false; }
+        if (v === a.nom) return null;
+        ecrire("stocks/" + a.id, { nom: v }, "Nom enregistré");
+        return v;
+      }
+      if (cle === "seuil") {
+        if (v === "") { if (a.seuil === "" || a.seuil === undefined) return null; ecrire("stocks/" + a.id, { seuil: "" }, "Seuil retiré"); return ""; }
+        var n = entierPositif(v);
+        if (n === null) { signaler("Le seuil est un nombre entier.", true); return false; }
+        if (String(a.seuil) === String(n)) return null;
+        ecrire("stocks/" + a.id, { seuil: n }, "Seuil enregistré");
+        return String(n);
+      }
+      if (v === String(a[cle] || "")) return null;
+      ecrire("stocks/" + a.id, (function (p) { p[cle] = v; return p; })({}), "Enregistré");
+      return v;
+    }, { nu: true, type: o.nombre ? "number" : "text", indice: o.indice, aria: libelle + " de " + a.nom, id: "stk-" + a.id + "-" + cle, liste: o.liste });
+  }
+
+  function nouvelArticle() {
+    var n = etat.stockNouveau;
+    var nom = String(n.nom || "").trim();
+    if (!nom) { signaler("Donnez un nom à l'article.", true); return; }
+    if (etat.stocks.some(function (a) { return a.nom.toLowerCase() === nom.toLowerCase(); })) { signaler("« " + nom + " » existe déjà.", true); return; }
+    var q = String(n.quantite || "").trim() === "" ? 0 : entierPositif(n.quantite);
+    var seuil = String(n.seuil || "").trim() === "" ? "" : entierPositif(n.seuil);
+    if (q === null || seuil === null) { signaler("Quantité et seuil sont des nombres entiers.", true); return; }
+    var id = slug(nom);
+    if (etat.stocks.some(function (a) { return a.id === id; })) id = id + "-" + Date.now().toString(36);
+    creer("stocks/" + id, {
+      nom: nom, categorie: n.categorie || CATEGORIES_STOCK[0], unite: n.unite || UNITES_STOCK[0], quantite: q, seuil: seuil,
+      fournisseur: String(n.fournisseur || "").trim(), emplacement: String(n.emplacement || "").trim(), creeLe: maintenant()
+    }, nom + " ajouté au stock").then(function () {
+      if (q > 0) creer("mouvementsStock/" + nouvelId("mv-"), { articleId: id, articleNom: nom, unite: n.unite || UNITES_STOCK[0], type: "inventaire", delta: q, apres: q,
+        motif: "Stock de départ", commandeId: "", commandeNumero: "", operateur: etat.operateur || "", le: maintenant() }).catch(function () { /* déjà signalé */ });
+      etat.stockNouveau = { categorie: n.categorie, unite: n.unite };
+      etat.stockOuvert = false;
+      planifierRendu();
+    }).catch(function () { /* déjà signalé */ });
+  }
+
+  function ouvrirMouvement(a, type) {
+    etat.stockMouv = { id: a.id, type: type }; etat.stockMouvSaisie = {}; etat.stockFocus = true; rendre();
+  }
+
+  function formMouvement(a) {
+    var m = etat.stockMouv;
+    var type = m.type;
+    var t = TYPES_MOUVEMENT[type];
+    var cles = ["qte", "motif", "cmd"];
+    var lire = function (k) { return etat.stockMouvSaisie[k] === undefined ? "" : etat.stockMouvSaisie[k]; };
+    var valider = function () {
+      var ok = enregistrerMouvement(a, type, lire("qte"), lire("motif"), type === "sortie" ? lire("cmd") : "");
+      if (ok) { etat.stockMouv = null; etat.stockMouvSaisie = {}; planifierRendu(); }
+    };
+    if (etat.stockFocus) { etat.stockFocus = false; etat.apresRendu.push(function () { var q = document.getElementById("mv-qte"); if (q) { q.focus({ preventScroll: false }); } }); }
+    var commandes = etat.commandes.filter(function (c) { return active(c); }).map(function (c) { return [c.id, c.numero + " · " + (c.client || "—")]; });
+    return h("tr", { class: "ligne-mouvement", dataset: { mouvement: a.id } }, h("td", { colspan: "6" },
+      h("form", { class: "form-mouvement", onsubmit: function (ev) { ev.preventDefault(); valider(); } },
+        h("strong", null, t.nom + " · " + a.nom),
+        h("label", { class: "champ", for: "mv-qte" }, h("span", null, type === "inventaire" ? "Quantité comptée" : "Quantité (" + (a.unite || "unités") + ")"),
+          h("input", { id: "mv-qte", type: "number", min: "0", inputmode: "numeric", class: "nombre", value: lire("qte"), oninput: function (ev) { etat.stockMouvSaisie.qte = ev.target.value; } })),
+        type === "sortie" ? h("label", { class: "champ", for: "mv-cmd" }, h("span", null, "Pour la commande"),
+          selecteur("mv-cmd", [["", "— aucune —"]].concat(commandes), lire("cmd"), function (ev) { etat.stockMouvSaisie.cmd = ev.target.value; })) : null,
+        h("label", { class: "champ", for: "mv-motif" }, h("span", null, type === "entree" ? "Livraison, bon n°" : type === "inventaire" ? "Remarque" : "Motif"),
+          h("input", { id: "mv-motif", type: "text", value: lire("motif"), placeholder: type === "sortie" ? "casse, retour, test…" : "", oninput: function (ev) { etat.stockMouvSaisie.motif = ev.target.value; } })),
+        h("div", { class: "actions" },
+          h("button", { type: "submit", class: "principal", id: "mv-valider", disabled: !peutEcrire }, "Enregistrer"),
+          bouton("Annuler", function () { etat.stockMouv = null; etat.stockMouvSaisie = {}; rendre(); }, { classe: "discret", ecriture: false })))));
+  }
+
+  function vueStocks(racine) {
+    var articles = etat.stocks;
+    var aCommander = articlesACommander();
+    var ruptures = articles.filter(function (a) { return etatStock(a) === "rupture"; });
+    var duJour = mouvementsDuJour();
+    racine.appendChild(h("div", { class: "titre-page" },
+      h("div", null, h("h1", null, "Stocks"), h("p", { class: "sous-titre" }, "Ce qu'il y a à l'atelier, ce qui manque, ce qui est sorti pour chaque commande.")),
+      bouton("+ Nouvel article", function () { etat.stockOuvert = !etat.stockOuvert; rendre(); }, { classe: "bouton principal grand", id: "stock-nouvel" })));
+
+    racine.appendChild(h("div", { class: "tuiles quatre-stock", style: { marginBottom: "16px" } },
+      tuile(String(articles.length), "Articles suivis"),
+      tuile(String(aCommander.length), "À commander", aCommander.length ? "alerte" : "bon", aCommander.length ? "au seuil ou en dessous" : "rien ne manque"),
+      tuile(String(ruptures.length), "En rupture", ruptures.length ? "alerte" : null, "quantité à zéro"),
+      tuile(String(duJour.length), "Mouvements aujourd'hui", null, "entrées, sorties et inventaires")));
+
+    if (etat.stockOuvert || !articles.length) {
+      var n = etat.stockNouveau;
+      var champN = function (cle, libelle, o) {
+        o = o || {};
+        var id = "sn-" + cle;
+        return h("label", { class: "champ", for: id }, h("span", null, libelle, o.requis ? h("span", { class: "requis" }, " *") : null),
+          h("input", { id: id, type: o.nombre ? "number" : "text", min: o.nombre ? "0" : null, inputmode: o.nombre ? "numeric" : null, class: o.nombre ? "nombre" : null,
+            list: o.liste || null, placeholder: o.indice || null, value: n[cle] === undefined ? "" : String(n[cle]), oninput: function (ev) { n[cle] = ev.target.value; } }),
+          o.aide ? h("span", { class: "aide" }, o.aide) : null);
+      };
+      racine.appendChild(h("form", { class: "carte carte-corps", id: "form-article", onsubmit: function (ev) { ev.preventDefault(); nouvelArticle(); } },
+        h("h2", { style: { marginBottom: "10px" } }, "Nouvel article"),
+        h("div", { class: "grille" },
+          champN("nom", "Article", { requis: true, indice: "Panneau chêne 19 mm" }),
+          h("label", { class: "champ", for: "sn-categorie" }, h("span", null, "Catégorie"), selecteur("sn-categorie", CATEGORIES_STOCK.map(function (c) { return [c, c]; }), n.categorie || CATEGORIES_STOCK[0], function (ev) { n.categorie = ev.target.value; })),
+          h("label", { class: "champ", for: "sn-unite" }, h("span", null, "Unité"), selecteur("sn-unite", UNITES_STOCK.map(function (c) { return [c, c]; }), n.unite || UNITES_STOCK[0], function (ev) { n.unite = ev.target.value; })),
+          champN("quantite", "En stock aujourd'hui", { nombre: true, indice: "0", aide: "Compté, en nombre entier." }),
+          champN("seuil", "Seuil d'alerte", { nombre: true, indice: "ex. 10", aide: "En dessous, l'article passe « à commander »." }),
+          champN("fournisseur", "Fournisseur", { liste: "liste-fournisseurs", indice: "Scierie…" }),
+          champN("emplacement", "Emplacement", { liste: "liste-emplacements-stock", indice: "Rack 2, étage 3" })),
+        listeSuggestions("liste-fournisseurs", fournisseursConnus()),
+        listeSuggestions("liste-emplacements-stock", Object.keys(etat.stocks.reduce(function (o, a) { if (a.emplacement) o[a.emplacement] = true; return o; }, {})).sort()),
+        h("div", { class: "pied-etape" },
+          articles.length ? bouton("Fermer", function () { etat.stockOuvert = false; rendre(); }, { classe: "discret", ecriture: false }) : null,
+          h("button", { type: "submit", class: "principal", id: "stock-creer", disabled: !peutEcrire }, "Ajouter au stock"))));
+    }
+
+    if (!articles.length) {
+      racine.appendChild(h("div", { class: "carte vide", style: { marginTop: "14px" } },
+        "Aucun article pour l'instant. Ajoutez les matières et fournitures que vous voulez suivre : l'ERP vous dira ce qu'il faut commander."));
+      return;
+    }
+
+    // Filtres et recherche
+    var categories = CATEGORIES_STOCK.filter(function (c) { return articles.some(function (a) { return a.categorie === c; }); });
+    var filtre = etat.stockFiltre;
+    var recherche = etat.stockRecherche.trim().toLowerCase();
+    var filtres = h("div", { class: "filtres", role: "group", "aria-label": "Filtrer les articles" });
+    var ajouterF = function (cle, texte, nb) {
+      filtres.appendChild(bouton([texte + " ", h("span", { class: "compte" }, nb)], function () { etat.stockFiltre = cle; rendre(); }, { presse: filtre === cle, ecriture: false, id: "stock-f-" + slug(cle) }));
+    };
+    ajouterF("tous", "Tous", articles.length);
+    ajouterF("acommander", "À commander", aCommander.length);
+    categories.forEach(function (c) { ajouterF(c, c, articles.filter(function (a) { return a.categorie === c; }).length); });
+    racine.appendChild(h("div", { class: "barre-stock" }, filtres,
+      h("input", { id: "stock-recherche", type: "search", class: "recherche-stock", placeholder: "Chercher un article, un fournisseur…", "aria-label": "Chercher un article", value: etat.stockRecherche,
+        oninput: function (ev) { etat.stockRecherche = ev.target.value; planifierRendu(); } })));
+
+    var visibles = articles.filter(function (a) {
+      if (filtre === "acommander" && etatStock(a) === "ok") return false;
+      if (filtre !== "tous" && filtre !== "acommander" && a.categorie !== filtre) return false;
+      return !recherche || (a.nom + " " + (a.fournisseur || "") + " " + (a.emplacement || "")).toLowerCase().indexOf(recherche) !== -1;
+    }).sort(function (a, b) {
+      var rang = { rupture: 0, bas: 1, ok: 2 };
+      return rang[etatStock(a)] - rang[etatStock(b)] || a.nom.localeCompare(b.nom, "fr");
+    });
+
+    var corps = [];
+    visibles.forEach(function (a) {
+      var st = etatStock(a);
+      var seuil = a.seuil === "" || a.seuil === undefined ? null : Number(a.seuil);
+      var plein = Math.max(Number(a.quantite) || 0, seuil !== null ? seuil * 2 : 0, 1);
+      var pc = Math.min(100, Math.round(((Number(a.quantite) || 0) * 100) / plein));
+      corps.push(h("tr", { dataset: { article: a.id, etat: st } },
+        h("td", null, h("strong", null, a.nom), h("div", { class: "aide" }, [a.categorie, a.fournisseur, a.emplacement].filter(Boolean).join(" · "))),
+        h("td", { class: "nb stock-qte" }, h("strong", { class: "qte" }, grouper(Number(a.quantite) || 0)), " " + (a.unite || ""),
+          h("div", { class: "jauge-stock " + st, "aria-hidden": "true" }, h("span", { style: { width: pc + "%" } }))),
+        h("td", { class: "nb", style: { minWidth: "88px" } }, champArticle(a, "seuil", "Seuil", { nombre: true, indice: "—" })),
+        h("td", null, st === "rupture" ? pastille("alerte", "Rupture") : st === "bas" ? pastille("attente", "À commander") : pastille("ok", "Suffisant")),
+        h("td", { class: "nb" }, h("div", { class: "actions", style: { justifyContent: "flex-end" } },
+          bouton("+ Entrée", function () { ouvrirMouvement(a, "entree"); }, { classe: "petit", id: "entree-" + a.id }),
+          bouton("− Sortie", function () { ouvrirMouvement(a, "sortie"); }, { classe: "petit", id: "sortie-" + a.id }),
+          bouton("Inventaire", function () { ouvrirMouvement(a, "inventaire"); }, { classe: "discret petit", id: "inventaire-" + a.id }))),
+        h("td", { class: "nb" }, etat.confirmation === "stock-" + a.id
+          ? h("div", { class: "actions", style: { justifyContent: "flex-end" } },
+            bouton("Supprimer", function () { etat.confirmation = null; supprimer("stocks/" + a.id, a.nom + " retiré du suivi"); }, { classe: "danger petit" }),
+            bouton("Garder", function () { etat.confirmation = null; rendre(); }, { classe: "discret petit", ecriture: false }))
+          : bouton("Retirer", function () { etat.confirmation = "stock-" + a.id; rendre(); }, { classe: "discret danger petit", aria: "Retirer " + a.nom + " du suivi" }))));
+      if (etat.stockMouv && etat.stockMouv.id === a.id) corps.push(formMouvement(a));
+    });
+    racine.appendChild(h("section", { class: "carte carte-corps" },
+      h("div", { class: "defile" }, visibles.length ? h("table", { id: "table-stocks" },
+        h("thead", null, h("tr", null, h("th", null, "Article"), h("th", { class: "nb" }, "En stock"), h("th", { class: "nb" }, "Seuil"), h("th", null, "État"), h("th", { class: "nb" }, "Mouvement"), h("th", null, ""))),
+        h("tbody", null, corps)) : h("p", { class: "vide" }, "Aucun article ne correspond."))));
+
+    // À commander, regroupé par fournisseur
+    if (aCommander.length) {
+      var parF = {};
+      aCommander.forEach(function (a) { var f = a.fournisseur || "Fournisseur à renseigner"; (parF[f] = parF[f] || []).push(a); });
+      racine.appendChild(h("section", { class: "carte carte-corps", id: "a-commander", style: { marginTop: "16px" } },
+        h("h2", { style: { marginBottom: "4px" } }, "À commander"),
+        h("p", { class: "aide", style: { marginBottom: "12px" } }, "Quantité proposée : de quoi revenir à deux fois le seuil. Les prix et les commandes fournisseurs restent dans EBP."),
+        Object.keys(parF).sort().map(function (f) {
+          return h("div", { class: "groupe-fournisseur" }, h("h3", null, f),
+            h("ul", { class: "liste-revoir" }, parF[f].map(function (a) {
+              return h("li", { dataset: { acommander: a.id } }, etatStock(a) === "rupture" ? pastille("alerte", "Rupture") : pastille("attente", "Bas"), " ",
+                h("strong", null, a.nom), " : " + grouper(Number(a.quantite) || 0) + " en stock, seuil " + (a.seuil === "" || a.seuil === undefined ? "non fixé" : a.seuil) + " → commander environ ",
+                h("strong", null, grouper(quantiteACommander(a)) + " " + (a.unite || "")));
+            })));
+        })));
+    }
+
+    // Historique
+    var recents = etat.mouvementsStock.slice().sort(function (a, b) { return a.le < b.le ? 1 : -1; }).slice(0, 25);
+    racine.appendChild(h("section", { class: "carte carte-corps", style: { marginTop: "16px" } },
+      h("h2", { style: { marginBottom: "4px" } }, "Derniers mouvements"),
+      h("p", { class: "aide", style: { marginBottom: "12px" } }, "Qui a sorti ou reçu quoi, pour quelle commande."),
+      recents.length ? h("div", { class: "defile" }, h("table", { id: "table-mouvements" },
+        h("thead", null, h("tr", null, h("th", null, "Date"), h("th", null, "Article"), h("th", null, "Mouvement"), h("th", { class: "nb" }, "Quantité"), h("th", { class: "nb" }, "Stock après"), h("th", null, "Commande ou motif"), h("th", null, "Par"))),
+        h("tbody", null, recents.map(function (m) {
+          var t = TYPES_MOUVEMENT[m.type] || TYPES_MOUVEMENT.inventaire;
+          var d = new Date(m.le);
+          return h("tr", { dataset: { mouvementId: m.id } },
+            h("td", null, isNaN(d) ? "—" : fmtSemaine.format(d) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")),
+            h("td", null, h("strong", null, m.articleNom)), h("td", null, pastille(t.pastille, t.nom)),
+            h("td", { class: "nb" }, (m.delta > 0 ? "+" : m.delta < 0 ? "−" : "") + grouper(Math.abs(m.delta)) + " " + (m.unite || "")),
+            h("td", { class: "nb" }, grouper(m.apres)),
+            h("td", null, [m.commandeNumero, m.motif].filter(Boolean).join(" · ") || "—"), h("td", null, m.operateur || "—"));
+        })))) : h("p", { class: "vide" }, "Aucun mouvement pour l'instant.")));
+  }
+
+  function fournisseursConnus() {
+    var v = {};
+    etat.stocks.forEach(function (a) { if (a.fournisseur) v[a.fournisseur] = true; });
+    return Object.keys(v).sort();
+  }
+
+  // ===================================================================
   // Temps réels constatés : ce que l'atelier met vraiment, opération par
   // opération et famille par famille. Sert à proposer un temps plus juste
   // pour les commandes suivantes, à fixer des objectifs, et à repérer les
@@ -4507,6 +5260,7 @@
       carteKpi({ nom: "Valeur ajoutée par heure", valeur: r.vaHeure === null ? "—" : euros(r.vaHeure), detail: "à comparer au taux horaire de " + euros(tauxC()), calcul: "(Chiffre d'affaires facturé − coût matière) ÷ heures pointées dans la période. Si elle passe sous le taux horaire, l'atelier travaille à perte." })]));
 
     racine.appendChild(evolutionMensuelle());
+    graphiquesActivite(racine);
 
     var cleObj = "objectifs-ouverts";
     racine.appendChild(h("details", { class: "carte carte-corps", style: { marginTop: "16px" }, open: etat[cleObj] ? true : null, ontoggle: function (ev) { etat[cleObj] = ev.target.open; } },
@@ -5244,7 +5998,7 @@
 
   function lireRoute() {
     var x = (window.location.hash || "").slice(1);
-    if (["commandes", "planning", "atelier", "reglages", "nouvelle", "tableau", "indicateurs", "assistant"].indexOf(x) !== -1) return { vue: x };
+    if (["commandes", "planning", "atelier", "stocks", "reglages", "nouvelle", "tableau", "indicateurs", "assistant"].indexOf(x) !== -1) return { vue: x };
     if (x.indexOf("commande-") === 0) return { vue: "commande", id: x.slice(9) };
     return { vue: "tableau" };
   }
@@ -5362,6 +6116,15 @@
       planifierRendu();
     }, signalerErreur);
     simple("operateurs", "operateurs");
+    db.collection("stocks").onSnapshot(function (snap) {
+      etat.stocks = snap.docs.map(function (d) { var v = d.data() || {}; return Object.assign({ categorie: "Autre", unite: "pièce", quantite: 0, seuil: "", fournisseur: "", emplacement: "" }, v, { id: d.id, nom: v.nom || d.id }); });
+      purgerBrouillons();
+      planifierRendu();
+    }, signalerErreur);
+    db.collection("mouvementsStock").onSnapshot(function (snap) {
+      etat.mouvementsStock = snap.docs.map(function (d) { var v = d.data() || {}; return Object.assign({}, v, { id: d.id }); });
+      planifierRendu();
+    }, signalerErreur);
     simple("typesCoupe", "typesCoupe");
 
     db.collection("parametres").onSnapshot(function (snap) {
