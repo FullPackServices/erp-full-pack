@@ -1794,6 +1794,15 @@
     return l;
   }
 
+  // Liste déroulante des familles de produit : les 13 choix, rien d'autre. Une valeur
+  // ancienne hors liste reste visible (« hors liste ») au lieu d'être perdue.
+  function selecteurFamille(id, actuel, onchange, desactive) {
+    var v = String(actuel || "").trim();
+    var options = [["", "— Choisir une famille —"]].concat(FAMILLES.map(function (f) { return [f, f]; }));
+    if (v && FAMILLES.indexOf(v) === -1) options.push([v, v + " (hors liste)"]);
+    return selecteur(id, options, v, onchange, desactive, "Famille de produit");
+  }
+
   function selecteur(id, options, actuel, onchange, desactive, aria) {
     return h("select", { id: id, onchange: onchange, disabled: desactive, value: actuel || "", "aria-label": aria || null },
       options.map(function (o) { return h("option", { value: o[0] }, o[1]); }));
@@ -2643,12 +2652,12 @@
         h("span", { class: "aide" }, "Les pièces standard (dessus, dessous, grands côtés, fonds) seront calculées à partir de ces cotes ; 12 mm est l'épaisseur de refente de votre document.")),
       h("label", { class: "champ", for: "n-essence" }, "Essence de bois",
         selecteur("n-essence", ESSENCES.map(function (e) { return [e, e]; }), n.essence, function (ev) { n.essence = ev.target.value; })),
-      champNouvelle("famille", "Famille de produit", { liste: "liste-familles", indice: "Coffret 1 bouteille" }),
+      h("label", { class: "champ", for: "n-famille" }, h("span", null, "Famille de produit"),
+        selecteurFamille("n-famille", n.famille, function (ev) { n.famille = ev.target.value; })),
       champNouvelle("finition", "Finition", { liste: "liste-finitions", indice: "Teinte + vernis" }),
       h("label", { class: "champ", for: "n-marquage" }, "Marquage", selecteur("n-marquage", MARQUAGES, n.marquage, function (ev) { n.marquage = ev.target.value; })),
       champNouvelle("notes", "Contraintes et remarques", { multiligne: true, large: true })));
     carte.appendChild(listeSuggestions("liste-clients", clientsConnus()));
-    carte.appendChild(listeSuggestions("liste-familles", FAMILLES));
     carte.appendChild(listeSuggestions("liste-finitions", FINITIONS));
     carte.appendChild(h("div", { class: "pied-etape" },
       lien("Annuler", "#commandes", "bouton discret"),
@@ -2784,7 +2793,8 @@
     p.appendChild(h("h3", { style: { margin: "18px 0 8px" } }, "Typologie"));
     p.appendChild(choixCartes(TYPOLOGIES, cmd.typologie, function (v) { ecrire("commandes/" + cmd.id, { typologie: v }, "Enregistré"); }, verrou || !peutEcrire));
     p.appendChild(h("div", { class: "grille", style: { marginTop: "16px" } },
-      champCommande(cmd, "famille", "Famille de produit", { liste: "liste-familles", desactive: verrou }),
+      h("label", { class: "champ", for: "s-famille" }, h("span", null, "Famille de produit"),
+        selecteurFamille("s-famille", cmd.famille, function (ev) { ecrire("commandes/" + cmd.id, { famille: ev.target.value }, "Famille enregistrée"); }, verrou || !peutEcrire)),
       h("label", { class: "champ", for: "s-essence" }, "Essence de bois",
         selecteur("s-essence", ESSENCES.map(function (x) { return [x, x]; }), cmd.essence, function (ev) { ecrire("commandes/" + cmd.id, { essence: ev.target.value }, "Enregistré"); }, verrou || !peutEcrire)),
       champCommande(cmd, "finition", "Finition", { liste: "liste-finitions", desactive: verrou }),
@@ -2792,7 +2802,6 @@
         selecteur("s-marquage", MARQUAGES, cmd.marquage, function (ev) { ecrire("commandes/" + cmd.id, { marquage: ev.target.value }, "Enregistré"); }, verrou || !peutEcrire)),
       champCommande(cmd, "notes", "Contraintes et remarques", { multiligne: true, large: true, desactive: verrou })));
     p.appendChild(h("p", { class: "aide", style: { marginTop: "12px" } }, "Les dimensions du coffret et ses pièces se règlent à l'étape 2."));
-    p.appendChild(listeSuggestions("liste-familles", FAMILLES));
     p.appendChild(listeSuggestions("liste-finitions", FINITIONS));
     p.appendChild(zoneSuppression(cmd));
   }

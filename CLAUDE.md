@@ -178,6 +178,9 @@ Stocks : volet « Stocks » de la maquette (collections `stocks` et
 liste « À commander » par fournisseur, alerte au tableau de bord. À reprendre
 dans le lot 5 : rapprochement avec les articles EBP.
 
+Famille de produit : liste déroulante des 13 `FAMILLES` (création et étape 1),
+sans saisie libre ; une valeur ancienne reste visible « hors liste ». Facultative.
+
 Assistant : connaît commandes (avec semaines), planning, machines occupées,
 stocks, prestations trop longues et alertes. Briefing de la semaine en un clic.
 Il propose des actions (mouvement de stock, nouvel article, seuil, début au
