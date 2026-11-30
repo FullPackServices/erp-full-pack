@@ -664,6 +664,13 @@
   .chat-accueil .puces button { white-space: normal; text-align: left; }
   .chat-saisie { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--bord); align-items: flex-end; }
   .chat-saisie textarea { min-height: 46px; resize: vertical; }
+  .bulle .lien-cmd { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .action-ia { align-self: flex-start; max-width: 86%; border: 1px solid var(--orange); background: var(--carte); border-radius: 10px; padding: 10px 13px; display: grid; gap: 6px; }
+  .action-ia p { margin: 0; font-size: 14px; }
+  .action-ia .action-titre { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 600; }
+  .action-ia.faite { border-color: var(--ok-bord); background: var(--ok-pale); }
+  .action-ia.ecartee { border-color: var(--bord); opacity: 0.7; }
+  .action-ia.impossible { border-color: var(--alerte-bord); background: var(--alerte-pale); }
   .chat-outils { padding: 0 16px 14px; }
   .chat-erreur { color: var(--alerte); margin: 0 16px 10px; font-size: 14px; }
   .chat-demande { margin: 0 16px 12px; padding: 14px; border: 1px solid var(--orange); background: var(--orange-pale); border-radius: 9px; display: grid; gap: 8px; }
@@ -4806,22 +4813,31 @@
     }, { nu: true, type: o.nombre ? "number" : "text", indice: o.indice, aria: libelle + " de " + a.nom, id: "stk-" + a.id + "-" + cle, liste: o.liste });
   }
 
-  function nouvelArticle() {
-    var n = etat.stockNouveau;
+  // Crée un article de stock (formulaire du volet ou action de l'assistant) ; renvoie une promesse, ou null si la saisie est refusée.
+  function creerArticle(n) {
     var nom = String(n.nom || "").trim();
-    if (!nom) { signaler("Donnez un nom à l'article.", true); return; }
-    if (etat.stocks.some(function (a) { return a.nom.toLowerCase() === nom.toLowerCase(); })) { signaler("« " + nom + " » existe déjà.", true); return; }
-    var q = String(n.quantite || "").trim() === "" ? 0 : entierPositif(n.quantite);
-    var seuil = String(n.seuil || "").trim() === "" ? "" : entierPositif(n.seuil);
-    if (q === null || seuil === null) { signaler("Quantité et seuil sont des nombres entiers.", true); return; }
+    if (!nom) { signaler("Donnez un nom à l'article.", true); return null; }
+    if (etat.stocks.some(function (a) { return a.nom.toLowerCase() === nom.toLowerCase(); })) { signaler("« " + nom + " » existe déjà.", true); return null; }
+    var q = String(n.quantite === undefined || n.quantite === null ? "" : n.quantite).trim() === "" ? 0 : entierPositif(n.quantite);
+    var seuil = String(n.seuil === undefined || n.seuil === null ? "" : n.seuil).trim() === "" ? "" : entierPositif(n.seuil);
+    if (q === null || seuil === null) { signaler("Quantité et seuil sont des nombres entiers.", true); return null; }
     var id = slug(nom);
     if (etat.stocks.some(function (a) { return a.id === id; })) id = id + "-" + Date.now().toString(36);
-    creer("stocks/" + id, {
-      nom: nom, categorie: n.categorie || CATEGORIES_STOCK[0], unite: n.unite || UNITES_STOCK[0], quantite: q, seuil: seuil,
+    var unite = n.unite || UNITES_STOCK[0];
+    return creer("stocks/" + id, {
+      nom: nom, categorie: n.categorie || CATEGORIES_STOCK[0], unite: unite, quantite: q, seuil: seuil,
       fournisseur: String(n.fournisseur || "").trim(), emplacement: String(n.emplacement || "").trim(), creeLe: maintenant()
     }, nom + " ajouté au stock").then(function () {
-      if (q > 0) creer("mouvementsStock/" + nouvelId("mv-"), { articleId: id, articleNom: nom, unite: n.unite || UNITES_STOCK[0], type: "inventaire", delta: q, apres: q,
+      if (q > 0) creer("mouvementsStock/" + nouvelId("mv-"), { articleId: id, articleNom: nom, unite: unite, type: "inventaire", delta: q, apres: q,
         motif: "Stock de départ", commandeId: "", commandeNumero: "", operateur: etat.operateur || "", le: maintenant() }).catch(function () { /* déjà signalé */ });
+    });
+  }
+
+  function nouvelArticle() {
+    var n = etat.stockNouveau;
+    var r = creerArticle(n);
+    if (!r) return;
+    r.then(function () {
       etat.stockNouveau = { categorie: n.categorie, unite: n.unite };
       etat.stockOuvert = false;
       planifierRendu();
@@ -5440,6 +5456,16 @@
     "J'ai une idée pour améliorer l'outil"
   ];
 
+  // Questions proposées selon ce qui se passe vraiment dans l'atelier.
+  function suggestionsChat() {
+    var s = [];
+    if (articlesACommander().length) s.push("Que faut-il commander en priorité ?");
+    if (etat.commandes.some(enRetardEcheance)) s.push("Pourquoi ces commandes sont-elles en retard, et que faire ?");
+    var st = statsOperations();
+    if (Object.keys(st).some(function (k) { return st[k].statut === "long"; })) s.push("Quelles prestations nous font perdre de l'argent ?");
+    return s.concat(SUGGESTIONS_CHAT).slice(0, 6);
+  }
+
   function messageErreurIA(code) {
     if (code === "not_granted" || code === "sampling_disabled" || code === "not_declared" || code === "capability_disabled" || code === "capability_removed")
       return "L'assistant n'est pas autorisé sur ce compte. Autorisez-le dans les permissions de la page pour l'utiliser.";
@@ -5456,7 +5482,7 @@
     lignes.push("Commandes en cours : " + actives.length + ". Devis refusés : " + etat.commandes.filter(function (c) { return c.perdue; }).length + ". Clôturées : " + etat.commandes.filter(function (c) { return c.clos; }).length + ".");
     actives.slice(0, 40).forEach(function (c) {
       lignes.push("- " + c.numero + " | " + (c.client || "?") + " | " + (c.produit || "?") + " | " + qteCommandee(c) + " coffrets | étape " + c.etape + " (" + ETAPES[c.etape - 1].nom + ")" +
-        (c.echeance ? " | livraison promise " + c.echeance : "") + (enRetardEcheance(c) ? " | EN RETARD" : ""));
+        (c.echeance ? " | livraison promise " + c.echeance + " (S" + numeroSemaine(dateDe(c.echeance)) + ")" : "") + (enRetardEcheance(c) ? " | EN RETARD" : ""));
     });
     var plan = planning();
     lignes.push("Planning : " + plan.lignes.filter(function (l) { return l.statut === "retard"; }).length + " commande(s) en retard prévu ; travail restant " + heuresTexte(plan.total) + " ; capacité " + nbOperateursAtelier() + " opérateurs × " + formater(heuresSemaine(), 2, 0) + " h/semaine.");
@@ -5469,6 +5495,21 @@
     lignes.push("Stocks : " + etat.stocks.length + " article(s) suivi(s), " + bas.length + " à commander" + (bas.length ? " (" + bas.slice(0, 10).map(function (a) { return a.nom + " " + (Number(a.quantite) || 0) + "/" + (a.seuil === "" ? "?" : a.seuil); }).join(", ") + ")" : "") + ".");
     var machines = etat.centres.map(function (c) { return c.nom + (c.statut && c.statut !== "disponible" ? " (" + c.statut + ")" : ""); });
     if (machines.length) lignes.push("Machines : " + machines.join(", ") + ".");
+    var auj = jourCalendaire(new Date());
+    lignes.push("Aujourd'hui : " + fmtSemaine.format(auj) + ", semaine " + numeroSemaine(auj) + ".");
+    var occupees = etat.centres.map(function (c) { return etatMachine(c, travauxAtelier(), {}); }).filter(function (m) { return m.statut === "production"; });
+    if (occupees.length) lignes.push("Machines occupées en ce moment : " + occupees.map(function (m) { return m.centre.nom + " (" + m.enCours[0].cmd.numero + ")"; }).join(", ") + ".");
+    if (etat.stocks.length) {
+      lignes.push("Stocks (" + etat.stocks.length + " articles ; format : nom | quantité | seuil | fournisseur) :");
+      etat.stocks.slice(0, 60).forEach(function (a) {
+        lignes.push("- " + a.nom + " | " + (Number(a.quantite) || 0) + " " + (a.unite || "") + " | seuil " + (a.seuil === "" || a.seuil === undefined ? "non fixé" : a.seuil) + " | " + (a.fournisseur || "fournisseur ?") + (etatStock(a) !== "ok" ? " | " + (etatStock(a) === "rupture" ? "RUPTURE" : "À COMMANDER") : ""));
+      });
+    } else lignes.push("Stocks : aucun article suivi pour l'instant.");
+    var st = statsOperations();
+    var longues = Object.keys(st).map(function (k) { return st[k]; }).filter(function (x) { return x.statut === "long"; }).slice(0, 6);
+    if (longues.length) lignes.push("Prestations trop longues (réel > 125 % de la référence) : " + longues.map(function (x) { return x.op.nom + " " + ecartTexte(x.ratio); }).join(", ") + ".");
+    var alertes = alertesTdb();
+    if (alertes.length) lignes.push("Alertes du tableau de bord : " + alertes.map(function (g) { return g.titre + (g.n !== null ? " (" + g.n + ")" : ""); }).join(", ") + ".");
     var demandes = etat.demandes.filter(function (d) { return d.statut === "nouvelle" || d.statut === "encours"; });
     if (demandes.length) lignes.push("Demandes d'évolution déjà ouvertes : " + demandes.map(function (d) { return "« " + d.titre + " »"; }).join(" ; ") + ".");
     return lignes.join("\n");
@@ -5491,7 +5532,16 @@
       "- En français, court et concret, comme un collègue qui connaît l'atelier. Pas de jargon informatique. Texte simple, sans mise en forme Markdown (pas d'astérisques ni de dièses) : des phrases et, si besoin, des tirets en début de ligne.",
       "- Appuie-toi sur les données ci-dessus ; si une information manque, dis-le plutôt que de l'inventer.",
       "- Quand le gérant décrit un besoin, une idée ou un défaut de l'outil, aide-le à le préciser : ce qui manque, sur quel écran, et à quoi on verra que c'est fait. Puis propose-lui d'appuyer sur « Enregistrer comme demande d'évolution ».",
-      "- Tu ne modifies jamais l'application toi-même : les évolutions enregistrées sont réalisées ensuite par Claude Code."
+      "- Tu ne modifies jamais l'application toi-même : les évolutions enregistrées sont réalisées ensuite par Claude Code.",
+      "",
+      "Actions que tu peux proposer (le gérant doit les valider d'un bouton ; tu ne peux jamais rien appliquer toi-même) :",
+      "Quand le gérant te demande clairement d'enregistrer un mouvement de stock, de créer un article, de régler un seuil, de fixer le début d'une commande au planning ou un objectif de temps, explique en une phrase ce que tu proposes, puis termine ta réponse par une ligne par action, au format exact (JSON sur une seule ligne, sans retour à la ligne) :",
+      'ACTION: {"type":"mouvement_stock","article":"nom exact de l\'article","mouvement":"entree|sortie|inventaire","quantite":12,"commande":"numéro de commande (facultatif, sorties)","motif":"facultatif"}',
+      'ACTION: {"type":"nouvel_article","nom":"...","categorie":"Panneaux et bois|Quincaillerie|Finition|Emballage|Consommables|Autre","unite":"panneau|pièce|boîte|litre|kg|mètre|rouleau","quantite":0,"seuil":10,"fournisseur":"","emplacement":""}',
+      'ACTION: {"type":"seuil_stock","article":"nom exact","seuil":10}',
+      'ACTION: {"type":"debut_planning","commande":"numéro de commande","jour":"AAAA-MM-JJ"}',
+      'ACTION: {"type":"objectif_operation","operation":"nom exact de l\'opération","minutes":1.5}',
+      "Règles : quantités entières ; utilise les noms exacts des données ci-dessus ; n'invente jamais un article, une commande ni un chiffre ; ne propose rien si le gérant n'a rien demandé ; aucune action sur les prix (ils viennent d'EBP) ; ne dis jamais que c'est fait, dis que c'est proposé et qu'il doit valider."
     ].join("\n");
   }
 
@@ -5502,6 +5552,144 @@
   function defilerChat() {
     var fil = document.getElementById("fil-chat");
     if (fil) fil.scrollTop = fil.scrollHeight;
+  }
+
+  // ---- Actions proposées par l'assistant : jamais appliquées sans un clic du gérant.
+  function trouverParNom(liste, nom) {
+    var n = String(nom || "").trim().toLowerCase();
+    if (!n) return null;
+    var exact = liste.filter(function (x) { return x.nom.toLowerCase() === n; });
+    if (exact.length === 1) return exact[0];
+    var proche = liste.filter(function (x) { return x.nom.toLowerCase().indexOf(n) !== -1 || n.indexOf(x.nom.toLowerCase()) !== -1; });
+    return proche.length === 1 ? proche[0] : null;
+  }
+
+  function trouverCommande(ref) {
+    var r = String(ref || "").trim().toLowerCase();
+    if (!r) return null;
+    return etat.commandes.filter(function (c) { return String(c.numero).toLowerCase() === r || c.id === ref; })[0] || null;
+  }
+
+  var TYPES_ACTION = ["mouvement_stock", "nouvel_article", "seuil_stock", "debut_planning", "objectif_operation"];
+
+  function extraireActions(texte) {
+    var actions = [];
+    var propre = String(texte || "").split("\n").filter(function (ligne) {
+      var m = /^\s*ACTION\s*:\s*(\{.*\})\s*$/.exec(ligne);
+      if (!m) return true;
+      try {
+        var a = JSON.parse(m[1]);
+        if (a && TYPES_ACTION.indexOf(a.type) !== -1 && actions.length < 5) actions.push({ donnees: a, statut: "attente" });
+      } catch (e) { /* ligne mal formée : ignorée */ }
+      return false;
+    }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    return { texte: propre, actions: actions };
+  }
+
+  // Ce que l'action ferait, avec les données du moment ; ok = false si elle ne peut pas s'appliquer.
+  function decrireAction(a) {
+    var d = a.donnees;
+    if (d.type === "mouvement_stock") {
+      var art = trouverParNom(etat.stocks, d.article);
+      if (!art) return { ok: false, texte: "Article introuvable dans Stocks : « " + (d.article || "?") + " »." };
+      var q = entierPositif(d.quantite);
+      if (q === null || (d.mouvement !== "inventaire" && q === 0)) return { ok: false, texte: "Quantité invalide pour " + art.nom + "." };
+      if (!TYPES_MOUVEMENT[d.mouvement]) return { ok: false, texte: "Type de mouvement inconnu." };
+      var avant = Number(art.quantite) || 0;
+      var apres = d.mouvement === "entree" ? avant + q : d.mouvement === "sortie" ? avant - q : q;
+      if (apres < 0) return { ok: false, texte: "Stock insuffisant : " + art.nom + " n'en a que " + grouper(avant) + " " + (art.unite || "") + "." };
+      var cmd = d.commande ? trouverCommande(d.commande) : null;
+      if (d.commande && !cmd) return { ok: false, texte: "Commande introuvable : « " + d.commande + " »." };
+      return { ok: true, titre: TYPES_MOUVEMENT[d.mouvement].nom + " de stock", texte: (d.mouvement === "inventaire" ? "Compter " : (d.mouvement === "entree" ? "Ajouter " : "Retirer ")) + grouper(q) + " " + (art.unite || "") + " · " + art.nom + (cmd ? " · pour " + cmd.numero : "") + " · stock " + grouper(avant) + " → " + grouper(apres) };
+    }
+    if (d.type === "nouvel_article") {
+      var nom = String(d.nom || "").trim();
+      if (!nom) return { ok: false, texte: "Nom d'article manquant." };
+      if (etat.stocks.some(function (x) { return x.nom.toLowerCase() === nom.toLowerCase(); })) return { ok: false, texte: "« " + nom + " » existe déjà dans Stocks." };
+      var qi = d.quantite === undefined || d.quantite === "" ? 0 : entierPositif(d.quantite), sj = d.seuil === undefined || d.seuil === "" ? "" : entierPositif(d.seuil);
+      if (qi === null || sj === null) return { ok: false, texte: "Quantité ou seuil invalide." };
+      return { ok: true, titre: "Nouvel article", texte: nom + " · " + grouper(qi) + " " + (d.unite || UNITES_STOCK[0]) + (sj !== "" ? " · seuil " + sj : "") + (d.fournisseur ? " · " + d.fournisseur : "") };
+    }
+    if (d.type === "seuil_stock") {
+      var ar = trouverParNom(etat.stocks, d.article), sv = entierPositif(d.seuil);
+      if (!ar) return { ok: false, texte: "Article introuvable dans Stocks : « " + (d.article || "?") + " »." };
+      if (sv === null) return { ok: false, texte: "Seuil invalide." };
+      return { ok: true, titre: "Seuil d'alerte", texte: ar.nom + " · seuil " + (ar.seuil === "" || ar.seuil === undefined ? "non fixé" : ar.seuil) + " → " + sv };
+    }
+    if (d.type === "debut_planning") {
+      var c = trouverCommande(d.commande), jour = dateDe(d.jour);
+      if (!c) return { ok: false, texte: "Commande introuvable : « " + (d.commande || "?") + " »." };
+      if (!jour) return { ok: false, texte: "Date invalide (attendue : AAAA-MM-JJ)." };
+      return { ok: true, titre: "Début au planning", texte: c.numero + " · " + (c.client || "") + " · début le " + fmtSemaine.format(jour) + " (S" + numeroSemaine(jour) + ")" };
+    }
+    if (d.type === "objectif_operation") {
+      var op = trouverParNom(etat.operations, d.operation), mn = versEchelle(String(d.minutes), 2);
+      if (!op) return { ok: false, texte: "Opération introuvable : « " + (d.operation || "?") + " »." };
+      if (mn === null || mn <= 0) return { ok: false, texte: "Objectif invalide (minutes par pièce)." };
+      return { ok: true, titre: "Objectif de temps", texte: op.nom + " · objectif " + minutes(mn) + " par pièce" };
+    }
+    return { ok: false, texte: "Action inconnue." };
+  }
+
+  function appliquerAction(a) {
+    var dsc = decrireAction(a);
+    if (!dsc.ok) { signaler(dsc.texte, true); return false; }
+    var d = a.donnees;
+    if (d.type === "mouvement_stock") {
+      var art = trouverParNom(etat.stocks, d.article), cmd = d.commande ? trouverCommande(d.commande) : null;
+      return enregistrerMouvement(art, d.mouvement, String(d.quantite), d.motif || "Proposé par l'assistant", d.mouvement === "sortie" && cmd ? cmd.id : "");
+    }
+    if (d.type === "nouvel_article") {
+      var r = creerArticle(d);
+      return !!r;
+    }
+    if (d.type === "seuil_stock") {
+      var ar = trouverParNom(etat.stocks, d.article);
+      ecrire("stocks/" + ar.id, { seuil: entierPositif(d.seuil) }, "Seuil de " + ar.nom + " enregistré");
+      return true;
+    }
+    if (d.type === "debut_planning") {
+      var c = trouverCommande(d.commande);
+      ecrire("commandes/" + c.id, { debutPlanifie: ymd(dateDe(d.jour)) }, c.numero + " placée au " + fmtSemaine.format(dateDe(d.jour)));
+      return true;
+    }
+    if (d.type === "objectif_operation") {
+      var op = trouverParNom(etat.operations, d.operation);
+      delete etat.brouillons["op:" + op.id + ":objectifMin"];
+      ecrire("operations/" + op.id, { objectifMin: minutesCatalogue(versEchelle(String(d.minutes), 2)) }, "Objectif de " + op.nom + " enregistré");
+      return true;
+    }
+    return false;
+  }
+
+  // Le texte d'une bulle, avec les numéros de commande cliquables.
+  function texteLie(contenu) {
+    var numeros = etat.commandes.map(function (c) { return c.numero; }).filter(function (n) { return n && n.length >= 4; }).sort(function (a, b) { return b.length - a.length; });
+    if (!numeros.length) return [contenu];
+    var re = new RegExp("(" + numeros.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|") + ")", "g");
+    return String(contenu).split(re).map(function (morceau, i) {
+      if (i % 2 === 0) return morceau;
+      var c = etat.commandes.filter(function (x) { return x.numero === morceau; })[0];
+      return c ? h("a", { href: "#commande-" + c.id, class: "lien-cmd" }, morceau) : morceau;
+    });
+  }
+
+  function carteAction(m, i) {
+    var a = m.actions[i];
+    var fait = a.statut === "appliquee", ecarte = a.statut === "ignoree";
+    // Une action traitée garde le texte du moment : le stock a changé depuis.
+    var dsc = (fait || ecarte) && a.resume ? { ok: true, titre: a.titre, texte: a.resume } : decrireAction(a);
+    return h("div", { class: "action-ia" + (fait ? " faite" : ecarte ? " ecartee" : !dsc.ok ? " impossible" : ""), dataset: { action: a.donnees.type } },
+      h("div", { class: "action-titre" }, dsc.titre || "Action proposée", fait ? pastille("ok", "Appliquée") : ecarte ? pastille("neutre", "Ignorée") : !dsc.ok ? pastille("alerte", "Impossible") : pastille("attente", "À valider")),
+      h("p", null, dsc.texte),
+      !fait && !ecarte ? h("div", { class: "actions" },
+        bouton("Appliquer", function () { var avant = decrireAction(a); if (appliquerAction(a)) { a.statut = "appliquee"; a.resume = avant.texte; a.titre = avant.titre; sauverChat(); planifierRendu(); } }, { classe: "principal petit", disabled: !dsc.ok, id: "appliquer-" + i }),
+        bouton("Ignorer", function () { a.statut = "ignoree"; a.resume = dsc.texte; a.titre = dsc.titre; sauverChat(); rendre(); }, { classe: "discret petit", ecriture: false })) : null);
+  }
+
+  function briefingSemaine() {
+    var n = numeroSemaine(new Date());
+    envoyerMessage("Fais-moi le briefing de la semaine " + n + " pour l'équipe : ce qui est en retard ou risque de l'être, les livraisons à tenir, les machines et opérations à surveiller, et ce qu'il faut commander en stock. Court, par priorité, avec les numéros de commande.");
   }
 
   function envoyerMessage(texte) {
@@ -5517,7 +5705,7 @@
     sauverChat();
     rendre();
     defilerChat();
-    var tours = [{ role: "user", content: consignesAssistant() }].concat(etat.chat.slice(-16));
+    var tours = [{ role: "user", content: consignesAssistant() }].concat(etat.chat.slice(-16).map(function (m) { return { role: m.role, content: m.content }; }));
     etat.sample(tours, {
       cache: false, signal: ctl.signal,
       onText: function (u) {
@@ -5526,9 +5714,10 @@
         if (bulle) { bulle.textContent = u.text; defilerChat(); }
       }
     }).then(function (r) {
-      etat.chat.push({ role: "assistant", content: r.text + (r.truncated ? "\n\n[Réponse coupée : demandez la suite.]" : "") });
+      var ex = extraireActions(r.text);
+      etat.chat.push({ role: "assistant", content: ex.texte + (r.truncated ? "\n\n[Réponse coupée : demandez la suite.]" : ""), actions: ex.actions });
     }).catch(function (e) {
-      if (e && e.text) etat.chat.push({ role: "assistant", content: e.text + " […]" });
+      if (e && e.text) etat.chat.push({ role: "assistant", content: extraireActions(e.text).texte + " […]" });
       if (!e || e.code !== "cancelled") etat.chatErreur = messageErreurIA(e && e.code);
       if (e && (e.code === "not_granted" || e.code === "sampling_disabled")) etat.sampleRefuse = true;
     }).then(function () {
@@ -5582,18 +5771,21 @@
   function vueAssistant(racine) {
     racine.appendChild(h("div", { class: "titre-page" },
       h("div", null, h("h1", null, "Assistant"),
-        h("p", { class: "sous-titre" }, "Posez une question sur l'atelier ou l'outil, ou décrivez ce qui vous manque : l'assistant en fait une demande d'évolution."))));
+        h("p", { class: "sous-titre" }, "Posez une question, demandez un briefing, faites enregistrer un mouvement de stock ou fixer un planning (vous validez chaque action), ou décrivez ce qui vous manque : l'assistant en fait une demande d'évolution."))));
 
     var gauche = h("section", { class: "carte chat", "aria-label": "Conversation" });
     var fil = h("div", { class: "fil-chat", id: "fil-chat", "aria-live": "polite" });
     if (!etat.chat.length && !etat.chatCtl) {
       fil.appendChild(h("div", { class: "chat-accueil" },
-        h("p", null, "Bonjour. Je connais vos commandes, le planning, l'atelier et les indicateurs du moment."),
-        h("div", { class: "puces" }, SUGGESTIONS_CHAT.map(function (q) {
+        h("p", null, "Bonjour. Je connais vos commandes, le planning, l'atelier, les stocks et les indicateurs du moment. Je peux aussi préparer des actions (stock, planning, objectifs) que vous validez d'un clic."),
+        h("div", { class: "puces" }, [bouton("Briefing de la semaine " + numeroSemaine(new Date()), briefingSemaine, { classe: "principal", ecriture: false, id: "briefing", disabled: !etat.sample || etat.sampleRefuse })].concat(suggestionsChat().map(function (q) {
           return bouton(q, function () { envoyerMessage(q); }, { ecriture: false, disabled: !etat.sample || etat.sampleRefuse });
-        }))));
+        })))));
     }
-    etat.chat.forEach(function (m) { fil.appendChild(h("div", { class: "bulle " + (m.role === "user" ? "moi" : "ia") }, m.content)); });
+    etat.chat.forEach(function (m) {
+      fil.appendChild(h("div", { class: "bulle " + (m.role === "user" ? "moi" : "ia") }, m.role === "user" ? m.content : texteLie(m.content)));
+      (m.actions || []).forEach(function (a, i) { fil.appendChild(carteAction(m, i)); });
+    });
     if (etat.chatCtl && !etat.demandeProposee) fil.appendChild(h("div", { class: "bulle ia", id: "bulle-courante" }, etat.chatTexte || "Réflexion…"));
     gauche.appendChild(fil);
 
@@ -5630,6 +5822,7 @@
         ? bouton("Arrêter", function () { if (etat.chatCtl) etat.chatCtl.abort(); }, { ecriture: false, id: "chat-stop" })
         : h("button", { type: "submit", class: "principal", disabled: desactive, id: "chat-envoyer" }, "Envoyer")));
     gauche.appendChild(h("div", { class: "actions chat-outils" },
+      bouton("Briefing de la semaine", briefingSemaine, { classe: "petit", ecriture: false, disabled: desactive || !!etat.chatCtl, id: "briefing-outil" }),
       bouton("Enregistrer comme demande d'évolution", proposerDemande, { classe: "petit", disabled: desactive || !etat.chat.length || !!etat.chatCtl, id: "proposer-demande" }),
       bouton("Effacer la conversation", function () { etat.chat = []; etat.demandeProposee = null; etat.chatErreur = null; sauverChat(); rendre(); }, { classe: "discret petit", ecriture: false, disabled: !etat.chat.length || !!etat.chatCtl })));
     if (!etat.sample) gauche.appendChild(h("p", { class: "aide", style: { padding: "0 16px 14px" } }, "L'assistant utilise votre compte Claude : il fonctionne dans la page ouverte depuis claude.ai, pas en dehors."));

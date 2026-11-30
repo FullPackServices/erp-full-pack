@@ -178,6 +178,13 @@ Stocks : volet « Stocks » de la maquette (collections `stocks` et
 liste « À commander » par fournisseur, alerte au tableau de bord. À reprendre
 dans le lot 5 : rapprochement avec les articles EBP.
 
+Assistant : connaît commandes (avec semaines), planning, machines occupées,
+stocks, prestations trop longues et alertes. Briefing de la semaine en un clic.
+Il propose des actions (mouvement de stock, nouvel article, seuil, début au
+planning, objectif de temps) sous forme de lignes `ACTION: {json}` que la page
+transforme en cartes : rien ne s'applique sans le clic « Appliquer » du gérant,
+jamais sur les prix. Les numéros de commande des réponses sont des liens.
+
 Plan d'atelier : la maquette porte une vue de dessus interactive des 16
 machines, en SVG, à l'échelle, dans un seul rectangle « Atelier » (les zones
 ont été retirées à la demande du gérant). En mode « Administration », glisser
