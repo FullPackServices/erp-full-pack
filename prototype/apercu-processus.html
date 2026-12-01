@@ -778,6 +778,10 @@
   .form-mouvement { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; background: var(--neutre-pale); border-radius: 10px; padding: 12px 14px; }
   .form-mouvement > strong { flex: 1 1 100%; }
   .form-mouvement .champ { flex: 1 1 160px; }
+  .bon-achat { border: 1px solid var(--bord); border-radius: 10px; padding: 12px 14px; margin-top: 10px; display: grid; gap: 8px; }
+  .bon-achat .bon-tete { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bon-achat table { width: 100%; }
+  .bon-achat input.nombre { max-width: 90px; }
   .groupe-fournisseur h3 { font-size: 15px; margin: 12px 0 4px; }
   .gantt-barre { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--bord); }
   .gantt-titre { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
@@ -992,6 +996,8 @@
     { code: "CONDITIONNEMENT", n: 6, nom: "Conditionnement" }
   ];
 
+  var CAUSES_REBUT = ["Défaut du bois", "Erreur d'usinage", "Erreur d'assemblage", "Défaut de finition", "Casse en manipulation", "Mauvaise cote ou plan", "Autre"];
+
   var CONTROLES = [
     { cle: "usinage", nom: "Après usinage", categories: ["PREPARATION_DEBIT", "USINAGE"] },
     { cle: "assemblage", nom: "Après assemblage", categories: ["ASSEMBLAGE"] },
@@ -1059,14 +1065,14 @@
     centres: [], operateurs: [], typesCoupe: [], parametres: {},
     commandes: [], cmdParId: {},
     pointages: [],
-    stocks: [], mouvementsStock: [], stockNouveau: {}, stockOuvert: false, stockMouv: null, stockMouvSaisie: {}, stockFiltre: "tous", stockRecherche: "",
+    stocks: [], mouvementsStock: [], stockNouveau: {}, achatEnCours: {}, receptions: {}, maint: { type: "panne", note: "" }, stockOuvert: false, stockMouv: null, stockMouvSaisie: {}, stockFiltre: "tous", stockRecherche: "",
     brouillons: {}, engages: {},
     piecesLocales: {},
     selPiece: {},
     ouvertes: {},
     vue2: {},
 
-    emplacements: [], zones: [],
+    emplacements: [], interventions: [], achats: [],
     plan: null, planCle: null, planAdmin: false, planFlux: false, machineSel: null,
     sousAtelier: "plan",
     planZoom: lireLocal("fps-plan-zoom") || "mois", chronoX: null, chronoZoom: null,
@@ -1204,21 +1210,6 @@
     if (p.orientation === "long") return { x: a, y: b, z: ep };
     if (p.orientation === "travers") return { x: ep, y: b, z: a };
     return { x: a, y: ep, z: b };
-  }
-
-  function axeRepartition(p) { return p.orientation === "long" ? "z" : "x"; }
-
-  function instances(p) {
-    var n = Math.max(1, Math.min(16, Math.floor(Number(p.qte)) || 1));
-    var axe = axeRepartition(p);
-    var ecart = Number(p.ecart) || 0;
-    var res = [];
-    for (var i = 0; i < n; i++) {
-      var pos = { x: Number(p.x) || 0, y: Number(p.y) || 0, z: Number(p.z) || 0 };
-      pos[axe] += (i - (n - 1) / 2) * ecart;
-      res.push(pos);
-    }
-    return res;
   }
 
   function interieur(c) {
@@ -1412,6 +1403,58 @@
       "<div class=\"f-controle\">Contrôle : ☐ après usinage ☐ après assemblage ☐ après finition</div>" +
       "<footer class=\"f-pied\"><span>" + echappe(cmd.numero) + " · " + echappe(of.numero) + "</span><span>Imprimé le " + echappe(new Date().toLocaleDateString("fr-FR")) + " · Full Pack Services</span></footer>" +
       "</section>";
+  }
+
+
+  var CSS_DOCUMENT = CSS_FEUILLES +
+    ".doc{width:190mm;min-height:277mm;display:flex;flex-direction:column;gap:5mm}" +
+    ".doc h2{margin:0;font-size:12pt}.doc .d-tot{margin-left:auto;width:70mm}" +
+    ".doc .d-tot td{border:0;padding:1mm 0}.doc .d-tot tr:last-child td{border-top:2px solid #e8772e;font-weight:700;font-size:11pt}" +
+    ".doc .d-sign{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:auto}" +
+    ".doc .d-sign div{border:1px solid #d9d3cb;border-radius:2mm;height:30mm;padding:2mm;font-size:8pt;color:#6f6962}" +
+    ".doc td.nb,.doc th.nb{text-align:right}";
+
+  function documentHTML(titre, type, numero, cases, tableau, apres, pied) {
+    return "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+      "<title>" + echappe(titre) + "</title><style>" + CSS_DOCUMENT + "</style></head><body><section class=\"doc\">" +
+      "<header class=\"f-tete\"><img src=\"" + LOGO_SRC + "\" alt=\"Full Pack Services\"><div class=\"f-titre\"><small>" + echappe(type) + "</small><strong>" + echappe(numero) + "</strong></div></header>" +
+      "<div class=\"f-infos\">" + cases.map(function (c) { return "<div class=\"f-case\"><small>" + echappe(c[0]) + "</small><b>" + echappe(c[1] || "—") + "</b></div>"; }).join("") + "</div>" +
+      tableau + (apres || "") +
+      "<footer class=\"f-pied\"><span>" + echappe(pied || numero) + "</span><span>Édité le " + echappe(new Date().toLocaleDateString("fr-FR")) + " · Full Pack Services · Épernay</span></footer></section></body></html>";
+  }
+
+  function telechargerDocument(fichier, html, message) {
+    if (!TELECHARGEMENT) { signaler("Le téléchargement n'est pas disponible dans cette vue.", true); return; }
+    TELECHARGEMENT.save({ filename: fichier, data: html }).then(function (r) {
+      if (r && r.status === "saved") signaler(message || "Document enregistré : ouvrez le fichier et imprimez-le en A4.");
+    }).catch(function () { signaler("Le document n'a pas été enregistré.", true); });
+  }
+
+  function devisHTML(cmd) {
+    var c = chiffrage(cmd), q = qteCommandee(cmd);
+    var tableau = "<table class=\"f-ops\"><thead><tr><th>Désignation</th><th class=\"nb\">Quantité</th><th class=\"nb\">Prix unitaire HT</th><th class=\"nb\">Total HT</th></tr></thead><tbody>" +
+      "<tr><td><b>" + echappe(cmd.produit || "Coffret") + "</b>" + (cmd.famille ? "<br>" + echappe(cmd.famille) : "") + "<br>" + echappe([cmd.essence, cmd.finition, cmd.marquage && cmd.marquage !== "aucun" ? "marquage " + cmd.marquage : ""].filter(Boolean).join(" · ")) +
+      (cmd.coffret && cmd.coffret.longueur ? "<br>Dimensions extérieures : " + echappe([cmd.coffret.longueur, cmd.coffret.largeur, cmd.coffret.hauteur].join(" × ")) + " mm" : "") + "</td>" +
+      "<td class=\"nb\">" + echappe(grouper(q)) + "</td><td class=\"nb\">" + echappe(euros(c.pu)) + "</td><td class=\"nb\">" + echappe(euros(c.prix)) + "</td></tr></tbody></table>" +
+      "<table class=\"d-tot\"><tbody><tr><td>Total HT</td><td class=\"nb\">" + echappe(euros(c.prix)) + "</td></tr><tr><td>TVA</td><td class=\"nb\">en sus</td></tr></tbody></table>";
+    var apres = (cmd.notes ? "<div class=\"f-note\"><small>Remarques</small>" + echappe(cmd.notes) + "</div>" : "") +
+      "<div class=\"d-sign\"><div>Pour Full Pack Services</div><div>Bon pour accord : date, nom et signature du client</div></div>";
+    return documentHTML("Devis " + cmd.numero, "Devis", cmd.numero, [["Client", (cmd.client || "") + (cmd.codeClient ? " · " + cmd.codeClient : "")], ["Produit", cmd.produit], ["Quantité", grouper(q) + " coffrets"], ["Livraison souhaitée", echeanceTexte(cmd.echeance)]], tableau, apres, "Devis " + cmd.numero);
+  }
+
+  function bonLivraisonHTML(cmd) {
+    var livree = Number(cmd.quantiteLivree) || qteCommandee(cmd);
+    var tableau = "<table class=\"f-ops\"><thead><tr><th>Désignation</th><th class=\"nb\">Commandé</th><th class=\"nb\">Livré</th><th>Remarque à la réception</th></tr></thead><tbody>" +
+      "<tr><td><b>" + echappe(cmd.produit || "Coffret") + "</b>" + (cmd.famille ? "<br>" + echappe(cmd.famille) : "") + "</td><td class=\"nb\">" + echappe(grouper(qteCommandee(cmd))) + "</td><td class=\"nb\">" + echappe(grouper(livree)) + "</td><td class=\"vide\" style=\"height:20mm\"></td></tr></tbody></table>";
+    var apres = "<div class=\"d-sign\"><div>Expédié par Full Pack Services</div><div>Reçu par le client : date, nom et signature</div></div>";
+    return documentHTML("Bon de livraison " + cmd.numero, "Bon de livraison", "BL " + cmd.numero, [["Client", (cmd.client || "") + (cmd.codeClient ? " · " + cmd.codeClient : "")], ["Commande", cmd.numero], ["Produit", cmd.produit], ["Livraison", cmd.livreeLe ? jourDe(cmd.livreeLe) : echeanceTexte(cmd.echeance)]], tableau, apres, "BL " + cmd.numero);
+  }
+
+  function bonCommandeHTML(bc) {
+    var lignes = bc.lignes.map(function (l) { return "<tr><td><b>" + echappe(l.nom) + "</b></td><td class=\"nb\">" + echappe(grouper(l.quantite)) + " " + echappe(l.unite || "") + "</td><td class=\"vide\"></td></tr>"; }).join("");
+    var tableau = "<table class=\"f-ops\"><thead><tr><th>Article</th><th class=\"nb\">Quantité</th><th>Remarque</th></tr></thead><tbody>" + lignes + "</tbody></table>";
+    return documentHTML("Bon de commande " + bc.numero, "Bon de commande fournisseur", bc.numero, [["Fournisseur", bc.fournisseur], ["Date", fmtSemaine.format(new Date(bc.creeLe))], ["Articles", String(bc.lignes.length)], ["Livraison souhaitée", bc.livraison ? echeanceTexte(bc.livraison) : "dès que possible"]], tableau,
+      "<div class=\"f-note\"><small>Prix</small>Selon votre tarif en vigueur : les prix ne figurent pas sur ce bon.</div>", bc.numero);
   }
 
   function feuillesHTML(cmd) {
@@ -2313,6 +2356,25 @@
         }) });
     }
 
+    // Maintenance : interventions ouvertes et entretiens en retard.
+    var maint = [];
+    interventionsOuvertes().forEach(function (i) {
+      maint.push({ titre: (TYPES_INTERVENTION[i.type] || "Intervention") + " en cours · " + i.centreNom, detail: [i.note, "depuis " + duree(dureeIntervention(i))].filter(Boolean).join(" · "), lien: { href: "#atelier", texte: "Ouvrir l'atelier" } });
+    });
+    etat.centres.forEach(function (c) {
+      var e = entretienDe(c);
+      if (e && e.retard && !interventionsOuvertes().some(function (i) { return i.centreId === c.id && i.type === "entretien"; })) {
+        maint.push({ titre: "Entretien à faire · " + c.nom, detail: e.jamais ? "Jamais enregistré (tous les " + c.entretienJours + " jours prévus)" : "En retard de " + (-e.reste) + " jour" + (e.reste < -1 ? "s" : ""), lien: { href: "#atelier", texte: "Ouvrir l'atelier" } });
+      }
+    });
+    if (maint.length) groupes.push({ id: "alerte-maintenance", titre: "Maintenance", n: maint.length, genre: interventionsOuvertes().some(function (i) { return i.type === "panne"; }) ? "critique" : "attente", icone: "⚙", lignes: maint });
+
+    // Achats : bons envoyés pas encore reçus.
+    var attendus = etat.achats.filter(function (b) { return b.statut === "envoye"; });
+    if (attendus.length) groupes.push({ id: "alerte-achats", titre: "Livraisons fournisseurs attendues", n: attendus.length, genre: "attente", icone: "◷", lignes: attendus.map(function (b) {
+      return { titre: b.numero + " · " + b.fournisseur, detail: b.lignes.length + " article" + (b.lignes.length > 1 ? "s" : "") + " · envoyé le " + (b.envoyeLe ? fmtSemaine.format(new Date(b.envoyeLe)) : "—"), lien: { href: "#stocks", texte: "Ouvrir les stocks" } };
+    }) });
+
     // Production : rebuts, contrôles non conformes, pointages restés ouverts.
     var prod = [];
     etat.commandes.forEach(function (c) {
@@ -2487,6 +2549,13 @@
         : h("p", { class: "vide" }, "Apparaîtra dès les premiers pointages à l'atelier."),
       groupes.length ? tableauDonnees(["Catégorie", "Prévu", "Réel"], groupes.map(function (g) { return [g.libelle, g.ta, g.tb]; })) : null));
 
+    var parCause = {};
+    cmds.forEach(function (c) { CONTROLES.forEach(function (k) { var r = (c.controles || {})[k.cle]; if (r && Number(r.rebut) > 0) { var n = r.cause || "Cause non renseignée"; parCause[n] = (parCause[n] || 0) + Number(r.rebut); } }); });
+    var causes = Object.keys(parCause).map(function (k) { return { libelle: k, valeur: parCause[k], texte: grouper(parCause[k]) + " pièce" + (parCause[k] > 1 ? "s" : "") }; }).sort(function (a, b) { return b.valeur - a.valeur; });
+    grille.appendChild(carteGraphique("Rebut par cause", "Pièces rebutées aux contrôles, selon la cause indiquée : ce qu'il faut corriger en premier.",
+      causes.length ? adapte(function (w) { return graphiqueBarres(causes, { titre: "Rebut par cause", largeur: w }); }) : h("p", { class: "vide" }, "Aucun rebut enregistré."),
+      causes.length ? tableauDonnees(["Cause", "Pièces"], causes.map(function (c) { return [c.libelle, c.texte]; })) : null));
+
     var margesL = marges.slice(-10).map(function (x) {
       return { libelle: x.c.numero + " · " + x.c.client, valeur: x.b.marge, texte: euros(x.b.marge), couleur: x.b.marge >= 0 ? "var(--positif)" : "var(--negatif)" };
     });
@@ -2515,10 +2584,6 @@
     racine.appendChild(grille);
   }
 
-
-  function tuileMini(v, quoi) {
-    return h("div", { style: { minWidth: "130px" } }, h("div", { style: { fontSize: "20px", fontWeight: "600" } }, v), h("div", { class: "aide" }, quoi));
-  }
 
   function carteGraphique(titre, sousTitre, contenu, tableau) {
     return h("section", { class: "carte carte-corps" }, h("h2", null, titre), h("p", { class: "aide", style: { margin: "3px 0 12px" } }, sousTitre), contenu, tableau);
@@ -3142,6 +3207,11 @@
       h("dt", null, "Temps prévu"), h("dd", null, duree(c.prevu)),
       h("dt", null, "Main-d'œuvre à " + euros(c.taux) + "/h"), h("dd", null, euros(c.mo))));
     droite.appendChild(propositionTemps(cmd, c));
+    if (TELECHARGEMENT) droite.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
+      bouton("Devis client A4", function () {
+        if (c.prix === null) { signaler("Renseignez d'abord le prix de vente par coffret.", true); return; }
+        telechargerDocument("devis-" + cmd.numero + ".html", devisHTML(cmd), "Devis enregistré : ouvrez le fichier et imprimez-le en A4.");
+      }, { classe: "petit", ecriture: false, id: "devis-" + cmd.id })));
     droite.appendChild(h("div", { class: "grille", style: { marginTop: "14px", gridTemplateColumns: "minmax(0, 1fr)" } },
       champCommande(cmd, "coutMatiereEstime", "Coût matière estimé, pour la commande (€ HT)", { decimal: true, direct: true, desactive: verrou, indice: "0,00" }),
       champCommande(cmd, "prixUnitaireHT", "Prix de vente par coffret (€ HT)", { decimal: true, direct: true, desactive: verrou, requis: true, indice: "0,00" })));
@@ -3400,6 +3470,10 @@
             bouton("Conforme", function () { marquer("conforme", "conforme"); }, { classe: r.statut === "conforme" ? "succes" : null }),
             bouton("Non conforme", function () { marquer("non-conforme", "non conforme"); }, { classe: r.statut === "non-conforme" ? "danger" : null })));
         }
+        if (rebuts(cmd) && (Number(r.rebut) || 0) > 0) carte.appendChild(h("label", { class: "champ", for: "cause-" + cmd.id + "-" + k.cle }, h("span", null, "Cause principale du rebut"),
+          selecteur("cause-" + cmd.id + "-" + k.cle, [["", "— À préciser —"]].concat(CAUSES_REBUT.map(function (c) { return [c, c]; })), r.cause || "", function (ev) {
+            var patch = { controles: {} }; patch.controles[k.cle] = { cause: ev.target.value }; ecrire("commandes/" + cmd.id, patch, "Cause enregistrée");
+          }, !actif || !peutEcrire)));
         var cleR = cmd.id + ":rebut." + k.cle;
         carte.appendChild(champ(cleR, "Pièces rebutées", function () { return r.rebut || 0; }, function (saisie) {
           var n = Math.max(0, Math.floor(Number(saisie)) || 0);
@@ -3429,6 +3503,8 @@
       tuile(grouper(qteCommandee(cmd)), "Coffrets commandés"),
       tuile(produits === null ? "—" : grouper(produits), derniere ? "Sortis de « " + derniere.op.nom + " »" : "Aucune opération sur le coffret monté"),
       tuile(grouper(rebuts(cmd)), "Rebutés au contrôle")));
+    if (TELECHARGEMENT) p.appendChild(h("div", { class: "actions", style: { marginBottom: "14px" } },
+      bouton("Bon de livraison A4", function () { telechargerDocument("bon-livraison-" + cmd.numero + ".html", bonLivraisonHTML(cmd), "Bon de livraison enregistré : ouvrez le fichier et imprimez-le en A4."); }, { classe: "petit", ecriture: false, id: "bl-" + cmd.id })));
     if (cmd.livreeLe) { p.appendChild(h("p", null, pastille("ok", "Livrée le " + jourDe(cmd.livreeLe) + " — " + grouper(Number(cmd.quantiteLivree) || 0) + " coffrets"))); return; }
     var cle = cmd.id + ":quantiteLivree";
     if (etat.brouillons[cle] === undefined) etat.brouillons[cle] = String(qteCommandee(cmd));
@@ -4349,6 +4425,80 @@
       }))));
   }
 
+
+  // ---- Maintenance : pannes et entretiens, par machine (centre de travail). Rien n'est déduit :
+  // le journal est saisi ; la machine passe « en maintenance » pendant une intervention ouverte.
+  var TYPES_INTERVENTION = { panne: "Panne", entretien: "Entretien" };
+
+  function interventionsDe(centre) {
+    return etat.interventions.filter(function (x) { return x.centreId === centre.id; }).sort(function (a, b) { return a.debut < b.debut ? 1 : -1; });
+  }
+  function interventionsOuvertes() { return etat.interventions.filter(function (x) { return !x.fin; }); }
+  function dureeIntervention(i) {
+    var fin = i.fin ? Date.parse(i.fin) : Date.now(), d = Date.parse(i.debut);
+    return isNaN(fin) || isNaN(d) ? 0 : Math.max(0, Math.round((fin - d) / 600));
+  }
+
+  // Entretien préventif : tous les N jours après le dernier entretien terminé. Jamais fait : à faire.
+  function entretienDe(centre) {
+    var jours = Number(centre.entretienJours) || 0;
+    if (!jours) return null;
+    var der = interventionsDe(centre).filter(function (i) { return i.type === "entretien" && i.fin; })[0];
+    if (!der) return { jamais: true, reste: null, retard: true };
+    var reste = jours - ecartJours(jourCalendaire(new Date(der.fin)), jourCalendaire(new Date()));
+    return { jamais: false, reste: reste, retard: reste < 0, dernier: der.fin };
+  }
+
+  function arretSur30Jours(centre) {
+    var debut = Date.now() - 30 * JOUR_MS, total = 0;
+    interventionsDe(centre).forEach(function (i) {
+      if (i.type !== "panne") return;
+      var d = Math.max(Date.parse(i.debut), debut), f = i.fin ? Date.parse(i.fin) : Date.now();
+      if (!isNaN(d) && !isNaN(f) && f > d) total += Math.round((f - d) / 600);
+    });
+    return total;
+  }
+
+  function ouvrirIntervention(centre, type, note) {
+    if (interventionsDe(centre).some(function (i) { return !i.fin && i.type === type; })) { signaler("Une intervention de ce type est déjà ouverte sur " + centre.nom + ".", true); return; }
+    var id = nouvelId("iv-");
+    creer("interventions/" + id, { centreId: centre.id, centreNom: centre.nom, type: type, debut: maintenant(), fin: "", note: String(note || "").trim(), par: etat.operateur || "" },
+      TYPES_INTERVENTION[type] + " ouverte sur " + centre.nom).then(function () {
+      ecrire("centres/" + centre.id, { statut: "maintenance", statutMajLe: maintenant(), noteStatut: String(note || "").trim() || TYPES_INTERVENTION[type].toLowerCase() });
+      etat.maint.note = "";
+      planifierRendu();
+    }).catch(function () { /* déjà signalé */ });
+  }
+
+  function cloturerIntervention(i) {
+    ecrire("interventions/" + i.id, { fin: maintenant() }, TYPES_INTERVENTION[i.type] + " terminée sur " + i.centreNom);
+    var centre = etat.centres.filter(function (c) { return c.id === i.centreId; })[0];
+    var autres = etat.interventions.filter(function (x) { return x.id !== i.id && x.centreId === i.centreId && !x.fin; });
+    if (centre && !autres.length && centre.statut === "maintenance") ecrire("centres/" + centre.id, { statut: "disponible", statutMajLe: maintenant(), noteStatut: "" });
+  }
+
+  function blocMaintenance(centre) {
+    var liste = interventionsDe(centre);
+    var ent = entretienDe(centre);
+    var bloc = h("div", { class: "pile", id: "maintenance", style: { gap: "8px" } }, h("h4", { style: { marginBottom: "2px" } }, "Maintenance"));
+    var arret = arretSur30Jours(centre);
+    bloc.appendChild(h("p", { class: "aide" }, "Arrêt pour panne sur 30 jours : ", h("strong", null, arret ? duree(arret) : "aucun"),
+      ent ? (ent.jamais ? " · Entretien préventif : jamais enregistré" : ent.retard ? " · Entretien en retard de " + (-ent.reste) + " jour" + (ent.reste < -1 ? "s" : "") : " · Prochain entretien dans " + ent.reste + " jour" + (ent.reste > 1 ? "s" : "")) : ""));
+    bloc.appendChild(h("div", { class: "actions" },
+      selecteur("maint-type", Object.keys(TYPES_INTERVENTION).map(function (k) { return [k, TYPES_INTERVENTION[k]]; }), etat.maint.type, function (ev) { etat.maint.type = ev.target.value; }, !peutEcrire, "Type d'intervention"),
+      h("input", { type: "text", id: "maint-note", placeholder: "Ce qui s'est passé, ce qu'on fait", "aria-label": "Note d'intervention", value: etat.maint.note, disabled: !peutEcrire, style: { flex: "1 1 200px" }, oninput: function (ev) { etat.maint.note = ev.target.value; } }),
+      bouton("Ouvrir l'intervention", function () { ouvrirIntervention(centre, etat.maint.type, etat.maint.note); }, { id: "maint-ouvrir", classe: "petit" })));
+    bloc.appendChild(champPlan(centre, "entretienJours", "Entretien préventif tous les (jours)", { aide: "0 ou vide : aucun entretien planifié." }));
+    if (liste.length) bloc.appendChild(h("div", { class: "defile" }, h("table", { id: "journal-maintenance" }, h("tbody", null, liste.slice(0, 8).map(function (i) {
+      return h("tr", { dataset: { intervention: i.id } },
+        h("td", null, fmtSemaine.format(new Date(i.debut))), h("td", null, pastille(i.type === "panne" ? "alerte" : "attente", TYPES_INTERVENTION[i.type] || i.type)),
+        h("td", null, i.note || "—"), h("td", { class: "nb" }, i.fin ? duree(dureeIntervention(i)) : "en cours · " + duree(dureeIntervention(i))),
+        h("td", { class: "nb" }, i.fin ? null : bouton("Terminer", function () { cloturerIntervention(i); }, { classe: "petit", id: "terminer-" + i.id })));
+    })))));
+    else bloc.appendChild(h("p", { class: "aide" }, "Aucune intervention enregistrée."));
+    return bloc;
+  }
+
   function editeurOperationsMachine(m) {
     var bloc = h("div", { class: "pile", style: { gap: "8px" } });
     var aConfirmer = m.operations.filter(function (op) { return op.centreSource === "proposition"; }).length;
@@ -4458,6 +4608,7 @@
       }, { id: "note-" + m.centre.id }),
       m.statut === "production" && m.saisi !== "disponible" ? h("p", { class: "aide" }, "Un pointage est ouvert : la machine est vue en production tant qu'il n'est pas terminé.") : null));
 
+    carte.appendChild(blocMaintenance(m.centre));
     carte.appendChild(editeurOperationsMachine(m));
     if (etat.planAdmin) carte.appendChild(blocImplantation(m.centre, "centres"));
     return carte;
@@ -5011,11 +5162,13 @@
           return h("div", { class: "groupe-fournisseur" }, h("h3", null, f),
             h("ul", { class: "liste-revoir" }, parF[f].map(function (a) {
               return h("li", { dataset: { acommander: a.id } }, etatStock(a) === "rupture" ? pastille("alerte", "Rupture") : pastille("attente", "Bas"), " ",
-                h("strong", null, a.nom), " : " + grouper(Number(a.quantite) || 0) + " en stock, seuil " + (a.seuil === "" || a.seuil === undefined ? "non fixé" : a.seuil) + " → commander environ ",
-                h("strong", null, grouper(quantiteACommander(a)) + " " + (a.unite || "")));
+                h("strong", null, a.nom), " : " + grouper(Number(a.quantite) || 0) + " en stock, seuil " + (a.seuil === "" || a.seuil === undefined ? "non fixé" : a.seuil) + (enCommande(a.id) ? " · déjà en commande : " + grouper(enCommande(a.id)) + " → " : " → commander environ "),
+                enCommande(a.id) >= quantiteACommander(a) ? h("strong", null, "rien de plus à commander") : h("strong", null, grouper(Math.max(0, quantiteACommander(a) - enCommande(a.id))) + " " + (a.unite || "")));
             })));
         })));
     }
+
+    racine.appendChild(carteAchats());
 
     // Historique
     var recents = etat.mouvementsStock.slice().sort(function (a, b) { return a.le < b.le ? 1 : -1; }).slice(0, 25);
@@ -5034,6 +5187,94 @@
             h("td", { class: "nb" }, grouper(m.apres)),
             h("td", null, [m.commandeNumero, m.motif].filter(Boolean).join(" · ") || "—"), h("td", null, m.operateur || "—"));
         })))) : h("p", { class: "vide" }, "Aucun mouvement pour l'instant.")));
+  }
+
+
+  // ---- Achats : bons de commande fournisseurs. Ni prix ni facture (EBP) : des quantités et des dates.
+  var STATUTS_ACHAT = { brouillon: ["À envoyer", "attente"], envoye: ["Envoyé", "attente"], recu: ["Reçu", "ok"], annule: ["Annulé", "neutre"] };
+
+  function enCommande(articleId) {
+    var n = 0;
+    etat.achats.forEach(function (bc) {
+      if (bc.statut !== "brouillon" && bc.statut !== "envoye") return;
+      bc.lignes.forEach(function (l) { if (l.articleId === articleId) n += Math.max(0, (Number(l.quantite) || 0) - (Number(l.recu) || 0)); });
+    });
+    return n;
+  }
+
+  function prochainNumeroAchat() {
+    var an = new Date().getFullYear(), pre = "BC-" + an + "-", max = 0;
+    etat.achats.forEach(function (bc) { if (String(bc.numero).indexOf(pre) === 0) max = Math.max(max, Number(String(bc.numero).slice(pre.length)) || 0); });
+    return pre + String(max + 1).padStart(3, "0");
+  }
+
+  // Ce qui reste à commander pour un fournisseur, une fois déduit ce qui est déjà en commande.
+  function lignesACommander(fournisseur) {
+    return articlesACommander().filter(function (a) { return (a.fournisseur || "") === fournisseur; }).map(function (a) {
+      return { articleId: a.id, nom: a.nom, unite: a.unite || "", quantite: Math.max(0, quantiteACommander(a) - enCommande(a.id)) };
+    }).filter(function (l) { return l.quantite > 0; });
+  }
+
+  function creerBonCommande(fournisseur) {
+    var lignes = lignesACommander(fournisseur);
+    if (!fournisseur) { signaler("Renseignez d'abord le fournisseur des articles dans Stocks.", true); return; }
+    if (!lignes.length) { signaler("Tout ce qui manque chez " + fournisseur + " est déjà en commande.", true); return; }
+    var numero = prochainNumeroAchat();
+    creer("achats/" + slug(numero), { numero: numero, fournisseur: fournisseur, lignes: lignes, statut: "brouillon", creeLe: maintenant(), operateur: etat.operateur || "" }, numero + " créé pour " + fournisseur).then(planifierRendu).catch(function () { /* déjà signalé */ });
+  }
+
+  function receptionner(bc) {
+    if (bc.statut === "recu" || etat.achatEnCours[bc.id]) return;
+    var saisies = etat.receptions[bc.id] || {};
+    var lignes = bc.lignes.map(function (l) {
+      var q = saisies[l.articleId] === undefined ? Math.max(0, (Number(l.quantite) || 0) - (Number(l.recu) || 0)) : entierPositif(saisies[l.articleId]);
+      return { l: l, q: q };
+    });
+    if (lignes.some(function (x) { return x.q === null; })) { signaler("Les quantités reçues sont des nombres entiers.", true); return; }
+    var nouvelles = bc.lignes.map(function (l, i) { return Object.assign({}, l, { recu: (Number(l.recu) || 0) + lignes[i].q }); });
+    var complet = nouvelles.every(function (l) { return (Number(l.recu) || 0) >= (Number(l.quantite) || 0); });
+    etat.achatEnCours[bc.id] = true;
+    lignes.forEach(function (x) {
+      var art = etat.stocks.filter(function (a) { return a.id === x.l.articleId; })[0];
+      if (art && x.q > 0) enregistrerMouvement(art, "entree", String(x.q), "Réception " + bc.numero, "");
+    });
+    delete etat.receptions[bc.id];
+    ecrire("achats/" + bc.id, { lignes: nouvelles, statut: complet ? "recu" : "envoye", recuLe: complet ? maintenant() : null }, complet ? bc.numero + " reçu en entier" : bc.numero + " : réception partielle");
+    window.setTimeout(function () { delete etat.achatEnCours[bc.id]; planifierRendu(); }, 600);
+  }
+
+  function carteAchats() {
+    var groupes = {};
+    articlesACommander().forEach(function (a) { var f = a.fournisseur || ""; groupes[f] = true; });
+    var carte = h("section", { class: "carte carte-corps", id: "achats", style: { marginTop: "16px" } },
+      h("h2", { style: { marginBottom: "4px" } }, "Bons de commande fournisseurs"),
+      h("p", { class: "aide", style: { marginBottom: "12px" } }, "Du manque au bon de commande, puis à la réception qui remet le stock à jour. Les prix et la facture restent dans EBP."));
+    var propositions = Object.keys(groupes).filter(function (f) { return f && lignesACommander(f).length; }).sort();
+    if (propositions.length) carte.appendChild(h("div", { class: "actions", style: { marginBottom: "12px" } }, propositions.map(function (f) {
+      return bouton("Créer le bon pour " + f + " (" + lignesACommander(f).length + " article" + (lignesACommander(f).length > 1 ? "s" : "") + ")", function () { creerBonCommande(f); }, { classe: "principal petit", id: "bon-" + slug(f) });
+    })));
+    var liste = etat.achats.slice().sort(function (a, b) { return a.creeLe < b.creeLe ? 1 : -1; }).slice(0, 12);
+    if (!liste.length) { carte.appendChild(h("p", { class: "vide" }, "Aucun bon de commande. Ils se créent à partir des articles « à commander » dont le fournisseur est renseigné.")); return carte; }
+    liste.forEach(function (bc) {
+      var st = STATUTS_ACHAT[bc.statut] || STATUTS_ACHAT.brouillon;
+      var ouvert = bc.statut === "brouillon" || bc.statut === "envoye";
+      carte.appendChild(h("div", { class: "bon-achat", dataset: { bon: bc.id, statut: bc.statut } },
+        h("div", { class: "bon-tete" }, h("strong", null, bc.numero), " · " + bc.fournisseur, pastille(st[1], st[0]), h("span", { class: "aide" }, fmtSemaine.format(new Date(bc.creeLe)))),
+        h("table", null, h("tbody", null, bc.lignes.map(function (l) {
+          var reste = Math.max(0, (Number(l.quantite) || 0) - (Number(l.recu) || 0));
+          return h("tr", null, h("td", null, l.nom), h("td", { class: "nb" }, grouper(l.quantite) + " " + (l.unite || "")),
+            h("td", { class: "nb" }, bc.statut === "envoye" || bc.statut === "recu" ? "reçu " + grouper(Number(l.recu) || 0) : ""),
+            ouvert && bc.statut === "envoye" ? h("td", { class: "nb" }, h("input", { type: "number", min: "0", class: "nombre", id: "recu-" + bc.id + "-" + l.articleId, inputmode: "numeric", "aria-label": "Reçu : " + l.nom,
+              value: etat.receptions[bc.id] && etat.receptions[bc.id][l.articleId] !== undefined ? etat.receptions[bc.id][l.articleId] : String(reste),
+              oninput: function (ev) { (etat.receptions[bc.id] = etat.receptions[bc.id] || {})[l.articleId] = ev.target.value; } })) : null);
+        }))),
+        h("div", { class: "actions" },
+          TELECHARGEMENT ? bouton("Bon A4", function () { telechargerDocument("bon-commande-" + bc.numero + ".html", bonCommandeHTML(bc), "Bon de commande enregistré : ouvrez le fichier et imprimez-le en A4."); }, { classe: "petit", ecriture: false }) : null,
+          bc.statut === "brouillon" ? bouton("Marquer envoyé", function () { ecrire("achats/" + bc.id, { statut: "envoye", envoyeLe: maintenant() }, bc.numero + " marqué envoyé"); }, { classe: "petit", id: "envoye-" + bc.id }) : null,
+          bc.statut === "envoye" ? bouton("Réceptionner", function () { receptionner(bc); }, { classe: "principal petit", id: "recevoir-" + bc.id }) : null,
+          ouvert ? bouton("Annuler le bon", function () { ecrire("achats/" + bc.id, { statut: "annule" }, bc.numero + " annulé"); }, { classe: "discret danger petit" }) : null)));
+    });
+    return carte;
   }
 
   function fournisseursConnus() {
@@ -5502,6 +5743,10 @@
       ", productivité " + txtPct(r.productivite) + ", rebut " + txtPct(r.rebut) + ", marge réelle moyenne " + txtPct(r.marge) + ", charge des 4 prochaines semaines " + txtPct(r.charge) + ".");
     var bas = articlesACommander();
     lignes.push("Stocks : " + etat.stocks.length + " article(s) suivi(s), " + bas.length + " à commander" + (bas.length ? " (" + bas.slice(0, 10).map(function (a) { return a.nom + " " + (Number(a.quantite) || 0) + "/" + (a.seuil === "" ? "?" : a.seuil); }).join(", ") + ")" : "") + ".");
+    var ouvertes = interventionsOuvertes();
+    if (ouvertes.length) lignes.push("Maintenance en cours : " + ouvertes.map(function (i) { return i.centreNom + " (" + i.type + (i.note ? " : " + i.note : "") + ")"; }).join(", ") + ".");
+    var enAttente = etat.achats.filter(function (b) { return b.statut === "envoye"; });
+    if (enAttente.length) lignes.push("Livraisons fournisseurs attendues : " + enAttente.map(function (b) { return b.numero + " " + b.fournisseur; }).join(", ") + ".");
     var machines = etat.centres.map(function (c) { return c.nom + (c.statut && c.statut !== "disponible" ? " (" + c.statut + ")" : ""); });
     if (machines.length) lignes.push("Machines : " + machines.join(", ") + ".");
     var auj = jourCalendaire(new Date());
@@ -5529,7 +5774,7 @@
       "Tu es l'assistant intégré à l'ERP de Full Pack Services, une PME d'Épernay qui fabrique à la commande des coffrets et caisses en bois pour les maisons de Champagne. 4 opérateurs en atelier, 20 à 30 commandes par mois.",
       "",
       "Ce que contient l'ERP :",
-      "- Tableau de bord, Indicateurs (commercial, délais, production, qualité, rentabilité, temps réels), Commandes, Planning (chronologie avec numéros de semaine), Atelier (plan des machines et ordres de fabrication), Stocks (articles, seuils, entrées, sorties par commande, inventaires, à commander), Assistant, Réglages.",
+      "- Tableau de bord, Indicateurs (commercial, délais, production, qualité, rentabilité, temps réels), Commandes, Planning (chronologie avec numéros de semaine), Atelier (plan des machines et ordres de fabrication), Stocks (articles, seuils, entrées, sorties par commande, inventaires, à commander, bons de commande fournisseurs et réceptions), maintenance des machines dans la fiche machine, devis client et bon de livraison A4 dans la commande, Assistant, Réglages.",
       "- Une commande suit 10 étapes : 1 demande client, 2 étude et chiffrage (pièces du coffret et opérations par pièce, prix), 3 BAT et prototype, 4 lancement (quantité commandée + 5 %), 5 fabrication, 6 suivi (pointage), 7 contrôle qualité, 8 conditionnement et livraison, 9 facturation, 10 bilan de marge.",
       "- Temps prévu d'une opération = réglage (5 min, une fois par ordre de fabrication) + temps unitaire × pièces × passages. Main-d'œuvre à 32,50 € HT de l'heure par salarié.",
       "- Les prix et les articles de vente viennent d'EBP (pas encore connecté). Le volet Stocks suit des quantités et des seuils, jamais de prix.",
@@ -6322,7 +6567,6 @@
     };
     simple("centres", "centres");
     simple("emplacements", "emplacements");
-    simple("zones", "zones");
 
     db.collection("acces").onSnapshot(function (snap) {
       var doc = snap.docs.filter(function (d) { return d.id === "plateforme"; })[0];
@@ -6339,6 +6583,14 @@
     db.collection("stocks").onSnapshot(function (snap) {
       etat.stocks = snap.docs.map(function (d) { var v = d.data() || {}; return Object.assign({ categorie: "Autre", unite: "pièce", quantite: 0, seuil: "", fournisseur: "", emplacement: "" }, v, { id: d.id, nom: v.nom || d.id }); });
       purgerBrouillons();
+      planifierRendu();
+    }, signalerErreur);
+    db.collection("achats").onSnapshot(function (snap) {
+      etat.achats = snap.docs.map(function (d) { var v = d.data() || {}; return Object.assign({ lignes: [], statut: "brouillon", fournisseur: "", numero: d.id, creeLe: "" }, v, { id: d.id, lignes: Array.isArray(v.lignes) ? v.lignes : [] }); });
+      planifierRendu();
+    }, signalerErreur);
+    db.collection("interventions").onSnapshot(function (snap) {
+      etat.interventions = snap.docs.map(function (d) { var v = d.data() || {}; return Object.assign({}, v, { id: d.id }); });
       planifierRendu();
     }, signalerErreur);
     db.collection("mouvementsStock").onSnapshot(function (snap) {

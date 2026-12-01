@@ -178,6 +178,22 @@ Stocks : volet « Stocks » de la maquette (collections `stocks` et
 liste « À commander » par fournisseur, alerte au tableau de bord. À reprendre
 dans le lot 5 : rapprochement avec les articles EBP.
 
+Orientation tranchée avec le gérant : ERP industriel sur mesure, construit
+ensemble ; EBP garde la comptabilité (prix, factures, articles de vente) ; une
+licence Odoo unique pourra être ajoutée plus tard. Le SaaS couvre donc la
+production, le planning, les stocks, les achats (quantités) et la qualité.
+
+Achats : bons de commande fournisseurs (collection `achats`) créés depuis
+« À commander », statuts à envoyer / envoyé / reçu, réception partielle ou
+totale qui crée les entrées de stock, bon A4 sans prix. Maintenance : journal
+d'interventions par machine (collection `interventions`, panne ou entretien),
+machine « en maintenance » pendant une intervention ouverte, entretien préventif
+tous les N jours, alertes au tableau de bord. Documents A4 (capacité
+`downloads`) : devis client à l'étape 2, bon de livraison à l'étape 8, bon de
+commande. Qualité : cause principale de chaque rebut, graphique « Rebut par
+cause » dans Indicateurs. Pas encore faits : absences et capacité variable,
+sous-traitance dans le planning, notifications, accès par rôle.
+
 Famille de produit : liste déroulante des 13 `FAMILLES` (création et étape 1),
 sans saisie libre ; une valeur ancienne reste visible « hors liste ». Facultative.
 
