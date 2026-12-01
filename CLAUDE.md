@@ -194,6 +194,13 @@ commande. Qualité : cause principale de chaque rebut, graphique « Rebut par
 cause » dans Indicateurs. Pas encore faits : absences et capacité variable,
 sous-traitance dans le planning, notifications, accès par rôle.
 
+Feuille de prise de commande : A4 recto, 2 pages, vierge (Commandes, Nouvelle
+commande) ou pré-remplie (étape 1). Elle reprend toute la grille tarifaire 2027
+(`GRILLE` dans le prototype : gammes, formats, essences, calage, ouverture,
+finitions, marquages, frais techniques) sans aucun prix, la grille n'étant pas
+officielle. Les listes du prototype suivent la grille : typologies « caisse
+clouée » et « coffret à charnières », marquage « découpe laser » ajouté.
+
 Famille de produit : liste déroulante des 13 `FAMILLES` (création et étape 1),
 sans saisie libre ; une valeur ancienne reste visible « hors liste ». Facultative.
 

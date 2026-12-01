@@ -1037,8 +1037,8 @@
 
   var FAMILLES = ["Coffret 1 BT", "Coffret 1 MAG", "Coffret 1 JERO", "Coffret 1 MATHU", "Coffret 1 SALMA", "Coffret 1 BALTHA", "Coffret 1 NABU", "Coffret 2 BT", "Coffret 3 BT", "Coffret 6 BT", "Coffret 2 MAG", "Coffret 3 MAG", "Coffret Oslo"];
   var FINITIONS = ["Brut", "Teinte", "Vernis", "Lasure", "Teinte + vernis"];
-  var MARQUAGES = [["aucun", "Aucun"], ["laser", "Gravure laser"], ["serigraphie", "Sérigraphie"], ["feu", "Marquage à feu"], ["chaud", "Marquage à chaud"]];
-  var TYPOLOGIES = [["standard", "Coffret bois standard"], ["charniere", "Coffret à charnière"]];
+  var MARQUAGES = [["aucun", "Aucun"], ["laser", "Gravure laser"], ["decoupe", "Découpe laser"], ["serigraphie", "Sérigraphie"], ["feu", "Marquage à feu"], ["chaud", "Marquage à chaud"]];
+  var TYPOLOGIES = [["standard", "Caisse clouée, couvercle coulissant"], ["charniere", "Coffret à charnières"]];
   var ORIENTATIONS = [["plat", "À plat"], ["long", "Debout, dans la longueur"], ["travers", "Debout, en travers"]];
 
   var CLE_MAJ = "majoration_lancement";
@@ -1455,6 +1455,105 @@
     var tableau = "<table class=\"f-ops\"><thead><tr><th>Article</th><th class=\"nb\">Quantité</th><th>Remarque</th></tr></thead><tbody>" + lignes + "</tbody></table>";
     return documentHTML("Bon de commande " + bc.numero, "Bon de commande fournisseur", bc.numero, [["Fournisseur", bc.fournisseur], ["Date", fmtSemaine.format(new Date(bc.creeLe))], ["Articles", String(bc.lignes.length)], ["Livraison souhaitée", bc.livraison ? echeanceTexte(bc.livraison) : "dès que possible"]], tableau,
       "<div class=\"f-note\"><small>Prix</small>Selon votre tarif en vigueur : les prix ne figurent pas sur ce bon.</div>", bc.numero);
+  }
+
+
+  // ---- Feuille de prise de commande : tout ce que l'atelier sait faire (grille tarifaire 2027),
+  // sans aucun prix, pour ne rien oublier quand un client vient. A4, deux pages recto.
+  var GRILLE = {
+    gammes: ["Caisse clouée, couvercle coulissant", "Coffret à charnières", "Caisse Oslo", "Caisse dame-jeanne", "Format spécial (devis sous 48 h)"],
+    formatsCaisse: ["1 bouteille 75 cl", "2 bouteilles 2 × 75 cl", "3 bouteilles 3 × 75 cl", "1 magnum 1,5 L", "1 jéroboam 3 L", "1 mathusalem 6 L", "1 salmanazar 9 L", "1 balthazar 12 L", "1 nabuchodonosor 15 L", "Oslo / dame-jeanne, avec pipette"],
+    formatsCoffret: ["1 bouteille 75 cl", "2 bouteilles 2 × 75 cl", "3 bouteilles 3 × 75 cl", "1 magnum 1,5 L", "3 magnums 3 × 1,5 L", "6 bouteilles 6 × 75 cl"],
+    essencesCaisse: ["CP peuplier", "CP + peuplier massif", "Peuplier massif", "Pin radiata"],
+    essencesCoffret: ["Peuplier massif", "Céplin 15 mm", "Pin radiata", "Chêne massif", "Frêne massif"],
+    // [libellé, précision, caisse, coffret]
+    calage: [["Calage pastille de mousse", "pastille de 20 mm au fond, sans usinage du goulot", 1, 1], ["Usinage goulot + mousse blanche", "par bouteille", 1, 1], ["Usinage goulot + mousse noire", "par bouteille", 1, 1],
+      ["Usinage goulot + liège", "par bouteille", 1, 1], ["Calage guillotine haute", "perçage et refente", 1, 1], ["Calage guillotine haute et basse", "deux guillotines", 1, 1]],
+    ouverture: [["Tirette rasante", "", 1, 0], ["Tirette recouvrante", "", 1, 0], ["Personnalisation de la tirette", "", 1, 0], ["Charnières compas", "la paire, le couvercle tient ouvert seul", 0, 1],
+      ["Cordon + perçage des trous", "cordon retenu :", 0, 1], ["Fermoir", "laiton ou autre :", 0, 1]],
+    finitions: [["Personnalisation des grands côtés", "nombre de côtés :", 0, 1], ["Angles arrondis", "", 0, 1], ["Teinte et vernis", "mat / brillant, 0 % COV ; teinte standard ou sur mesure :", 1, 1]],
+    amenagement: ["Aménagement intérieur", "Logement de la pipette", "Porte-leaflet au couvercle", "Notice imprimée au couvercle", "Incrustation"],
+    marquages: ["Gravure laser", "Découpe laser", "Sérigraphie", "Marquage à chaud", "Marquage à feu", "Autre : impression, incrustation…"],
+    emplacementsCaisse: ["Grand côté 1 (inclus)", "Grand côté 2 (inclus)", "Tirette", "Autre face :"],
+    emplacementsCoffret: ["Couvercle (inclus)", "Grand côté 1", "Grand côté 2", "Autre face :"],
+    frais: ["PAO, création et mise au point du fichier : heures estimées", "Pack création logo", "Mise en route personnalisation : nombre de motifs", "Écran de sérigraphie : nombre de couleurs", "Fer de marquage à chaud", "Fer de marquage à feu"]
+  };
+
+  var ESSENCE_GRILLE = { "CP Peuplier": "CP peuplier", "Peuplier Massif + CP": "CP + peuplier massif", "Peuplier Massif": "Peuplier massif", "Pin Radiata": "Pin radiata", "Céplin": "Céplin 15 mm", "Chêne": "Chêne massif", "Frêne": "Frêne massif" };
+
+  var CSS_PRISE = ".pc{width:190mm;height:277mm;display:flex;flex-direction:column;gap:1.2mm;page-break-after:always;overflow:hidden;font-size:8pt}" +
+    ".pc:last-child{page-break-after:auto}.pc h2{margin:1mm 0 0;font-size:9pt;text-transform:uppercase;letter-spacing:.07em;color:#9a4610;border-bottom:1px solid #e8772e;padding-bottom:.6mm}" +
+    ".pc .l{display:grid;gap:1.6mm}.pc .l2{grid-template-columns:1fr 1fr}.pc .l3{grid-template-columns:1fr 1fr 1fr}.pc .l4{grid-template-columns:repeat(4,1fr)}" +
+    ".pc .ch{border-bottom:1px solid #8f8880;min-height:5.4mm;padding:0 1mm}.pc .ch small{display:block;font-size:6.2pt;color:#6f6962;text-transform:uppercase;letter-spacing:.05em}" +
+    ".pc .ch b{font-weight:400;font-size:8.5pt}" +
+    ".pc .cbs{display:grid;gap:.4mm 3mm}.pc .c2{grid-template-columns:1fr 1fr}.pc .c3{grid-template-columns:1fr 1fr 1fr}.pc .c4{grid-template-columns:repeat(4,1fr)}.pc .c5{grid-template-columns:repeat(3,1fr)}.pc .cb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".pc .opts{display:grid;grid-template-columns:1fr 1fr;gap:0 5mm}.pc .opt{display:grid;grid-template-columns:5mm 1fr 18mm;gap:0 1.5mm;align-items:baseline;border-bottom:1px dotted #d9d3cb;padding:.3mm 0}.pc .opt small{color:#6f6962}.pc .opt .qte{border-bottom:1px solid #8f8880;height:4.5mm}" +
+    ".pc table{width:100%;border-collapse:collapse}.pc th,.pc td{border:1px solid #d9d3cb;padding:.8mm 1.4mm;text-align:left;font-size:7.8pt}.pc th{background:#f3efe9;font-size:6.8pt;text-transform:uppercase;letter-spacing:.04em}.pc td.v{height:6mm}" +
+    ".pc .zone{border:1px solid #d9d3cb;border-radius:1.6mm;padding:1.6mm 2mm;flex:1;min-height:12mm}.pc .zone small{display:block;font-size:6.5pt;text-transform:uppercase;letter-spacing:.05em;color:#6f6962}" +
+    ".pc .inclus{font-size:7pt;color:#6f6962}.pc .sign{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.pc .sign div{border:1px solid #d9d3cb;border-radius:1.6mm;height:20mm;padding:1.4mm 2mm;font-size:7pt;color:#6f6962}";
+
+  function priseCommandeHTML(cmd) {
+    var c = cmd || null;
+    var coche = function (libelle, actif) { return "<span class=\"cb\">" + (actif ? "☒" : "☐") + " " + echappe(libelle) + "</span>"; };
+    var champ = function (nom, valeur) { return "<div class=\"ch\"><small>" + echappe(nom) + "</small><b>" + echappe(valeur || "") + "</b></div>"; };
+    var essenceCmd = c ? ESSENCE_GRILLE[c.essence] || "" : "";
+    var gammeCoche = c ? (c.typologie === "charniere" ? 1 : 0) : -1;
+    var liste = function (items, n, actifs) { return "<div class=\"cbs c" + n + "\">" + items.map(function (x) { return coche(x, actifs && actifs.indexOf(x) !== -1); }).join("") + "</div>"; };
+    var option = function (o) {
+      var portee = o[2] && o[3] ? "" : o[2] ? " <small>(caisse)</small>" : " <small>(coffret)</small>";
+      return "<div class=\"opt\"><span>☐</span><span><b>" + echappe(o[0]) + "</b>" + portee + (o[1] ? " <small>" + echappe(o[1]) + "</small>" : "") + "</span><span class=\"qte\"></span></div>";
+    };
+    var lignesMarquage = function (emplacements) {
+      return emplacements.map(function (e) {
+        return "<tr><td>" + echappe(e) + "</td><td class=\"v\">" + GRILLE.marquages.map(function (m) { return "☐ " + echappe(m.replace(/ :.*$/, "")); }).join("&nbsp;&nbsp; ") + "</td><td class=\"v\"></td><td class=\"v\"></td></tr>";
+      }).join("");
+    };
+    var entete = function (titre, page) {
+      return "<header class=\"f-tete\"><img src=\"" + LOGO_SRC + "\" alt=\"Full Pack Services\"><div class=\"f-titre\"><small>" + echappe(titre) + "</small><strong>" + echappe(c ? c.numero : "N° ________") + "</strong></div></header>";
+    };
+    var pied = function (page) { return "<footer class=\"f-pied\"><span>Page " + page + " / 2 · Cochez ☐ ce qui est demandé, précisez à droite</span><span>Édité le " + echappe(new Date().toLocaleDateString("fr-FR")) + " · Full Pack Services · 10 allée de la Côte des Blancs, 51200 Épernay</span></footer>"; };
+
+    var p1 = "<section class=\"pc\">" + entete("Feuille de prise de commande", 1) +
+      "<h2>Client</h2><div class=\"l l3\">" + champ("Société", c ? c.client : "") + champ("Code client", c ? c.codeClient : "") + champ("Date de la demande", c ? "" : "") + "</div>" +
+      "<div class=\"l l3\">" + champ("Contact", "") + champ("Téléphone", "") + champ("E-mail", "") + "</div>" +
+      "<div class=\"l l2\">" + champ("Adresse de livraison", "") + champ("Adresse de facturation (si différente)", "") + "</div>" +
+      "<div class=\"l l4\">" + champ("Produit ou cuvée", c ? c.produit : "") + champ("Quantité", c ? grouper(qteCommandee(c)) : "") + champ("Livraison souhaitée", c ? echeanceTexte(c.echeance) : "") + champ("Budget indicatif", "") + "</div>" +
+      "<div class=\"cbs c3\">" + coche("Nouvelle commande", false) + coche("Réassort, visuel déjà fait", false) + coche("Même visuel, nouvelle quantité", false) + "</div>" +
+      "<h2>Gamme</h2>" + liste(GRILLE.gammes, 3, c && gammeCoche >= 0 ? [GRILLE.gammes[gammeCoche]] : null) +
+      "<h2>Format · caisse</h2>" + liste(GRILLE.formatsCaisse, 3) +
+      "<h2>Format · coffret à charnières</h2>" + liste(GRILLE.formatsCoffret, 3) +
+      "<div class=\"l l4\">" + champ("Format spécial : L × l × H (mm)", "") + champ("Bouteille : diamètre (mm)", "") + champ("Bouteille : hauteur (mm)", "") + champ("Contenant (dame-jeanne…)", "") + "</div>" +
+      "<h2>Essence de bois</h2><div class=\"inclus\">Caisse</div>" + liste(GRILLE.essencesCaisse, 4, essenceCmd ? [essenceCmd] : null) +
+      "<div class=\"inclus\">Coffret à charnières</div>" + liste(GRILLE.essencesCoffret, 5, essenceCmd ? [essenceCmd] : null) +
+      "<h2>Calage et maintien de la bouteille</h2><div class=\"opts\">" + GRILLE.calage.map(option).join("") + "</div>" +
+      "<h2>Ouverture, couvercle et finitions</h2><div class=\"opts\">" + GRILLE.ouverture.concat(GRILLE.finitions).map(option).join("") + "</div>" +
+      "<div class=\"cbs c3\">" + GRILLE.amenagement.map(function (x, i) { return coche(x, false); }).join("") + "</div>" +
+      "<div class=\"inclus\">Toujours inclus : bois PEFC France et Europe · traitement NIMP15 · bois poncé, finition soignée · fabriqué à Épernay.</div>" +
+      pied(1) + "</section>";
+
+    var p2 = "<section class=\"pc\">" + entete("Feuille de prise de commande · suite", 2) +
+      "<h2>Personnalisation · caisse clouée</h2><div class=\"inclus\">Deux grands côtés inclus. 1 passage = 1 face marquée.</div>" +
+      "<table><thead><tr><th style=\"width:30mm\">Emplacement</th><th>Technique</th><th style=\"width:42mm\">Visuel, fichier</th><th style=\"width:26mm\">Couleurs, teinte</th></tr></thead><tbody>" + lignesMarquage(GRILLE.emplacementsCaisse) + "</tbody></table>" +
+      "<h2>Personnalisation · coffret à charnières</h2><div class=\"inclus\">Couvercle inclus. Grands côtés en supplément, par côté.</div>" +
+      "<table><thead><tr><th style=\"width:30mm\">Emplacement</th><th>Technique</th><th style=\"width:42mm\">Visuel, fichier</th><th style=\"width:26mm\">Couleurs, teinte</th></tr></thead><tbody>" + lignesMarquage(GRILLE.emplacementsCoffret) + "</tbody></table>" +
+      "<h2>Visuel et frais techniques (une fois par visuel)</h2>" +
+      "<div class=\"cbs c3\">" + coche("Fichier vectoriel fourni", false) + coche("Fichier à créer ou à reprendre", false) + coche("Visuel déjà en atelier (réassort)", false) + "</div>" +
+      "<div class=\"opts\">" + GRILLE.frais.map(function (f) { return "<div class=\"opt\"><span>☐</span><span><b>" + echappe(f) + "</b></span><span class=\"qte\"></span></div>"; }).join("") + "</div>" +
+      "<h2>Livraison et conditionnement</h2><div class=\"cbs c3\">" + coche("Enlèvement par le client", false) + coche("Expédition transporteur", false) + coche("Palette", false) + coche("Cartons", false) + coche("Film / protection", false) + coche("Autre :", false) + "</div>" +
+      "<h2>Validation</h2><div class=\"cbs c3\">" + coche("BAT demandé avant lancement", false) + coche("Prototype demandé", false) + coche("Devis à envoyer sous 48 h", false) + "</div>" +
+      "<div class=\"zone\"><small>Spécificités, contraintes, remarques du client</small>" + (c && c.notes ? echappe(c.notes) : "") + "</div>" +
+      "<div class=\"zone\"><small>Croquis, cotes, repères</small></div>" +
+      "<div class=\"sign\"><div>Pris par (nom, date)</div><div>Client : accord sur la fiche, date, signature</div></div>" +
+      pied(2) + "</section>";
+
+    return "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Feuille de prise de commande</title><style>" + CSS_FEUILLES + CSS_PRISE + "</style></head><body>" + p1 + p2 + "</body></html>";
+  }
+
+  function boutonPriseCommande(cmd, id) {
+    if (!TELECHARGEMENT) return null;
+    return bouton(cmd ? "Feuille de prise de commande (pré-remplie)" : "Feuille de prise de commande vierge", function () {
+      telechargerDocument(cmd ? "prise-de-commande-" + cmd.numero + ".html" : "prise-de-commande-vierge.html", priseCommandeHTML(cmd), "Feuille enregistrée : ouvrez le fichier et imprimez-la en A4, recto (2 pages).");
+    }, { classe: "petit", ecriture: false, id: id });
   }
 
   function feuillesHTML(cmd) {
@@ -2605,7 +2704,7 @@
     var cmds = etat.commandes;
     racine.appendChild(h("div", { class: "titre-page" },
       h("div", null, h("h1", null, "Commandes"), h("p", { class: "sous-titre" }, "De la demande client au bilan de marge, en 10 étapes.")),
-      lien("+ Nouvelle commande", "#nouvelle", "bouton principal grand")));
+      h("div", { class: "actions" }, boutonPriseCommande(null, "prise-vierge"), lien("+ Nouvelle commande", "#nouvelle", "bouton principal grand"))));
 
     var filtres = h("div", { class: "filtres", role: "group", "aria-label": "Filtrer par étape" });
     var ajouterFiltre = function (cle, texte, n) {
@@ -2694,7 +2793,7 @@
     var n = etat.nouvelle;
     if (n.numero === undefined) n.numero = prochainNumero();
     racine.appendChild(h("a", { class: "retour", href: "#commandes" }, "← Commandes"));
-    racine.appendChild(h("div", { class: "titre-page" }, h("div", null, h("h1", null, "Nouvelle commande"), h("p", { class: "sous-titre" }, "Étape 1 — Demande client"))));
+    racine.appendChild(h("div", { class: "titre-page" }, h("div", null, h("h1", null, "Nouvelle commande"), h("p", { class: "sous-titre" }, "Étape 1 — Demande client")), boutonPriseCommande(null, "prise-vierge-n")));
     var carte = h("div", { class: "carte carte-corps" });
     carte.appendChild(h("div", { class: "citation" }, ETAPES[0].doc, h("small", null, "Extrait de « Notre processus de fabrication »")));
     carte.appendChild(h("div", { class: "grille" },
@@ -2867,6 +2966,7 @@
         selecteur("s-marquage", MARQUAGES, cmd.marquage, function (ev) { ecrire("commandes/" + cmd.id, { marquage: ev.target.value }, "Enregistré"); }, verrou || !peutEcrire)),
       champCommande(cmd, "notes", "Contraintes et remarques", { multiligne: true, large: true, desactive: verrou })));
     p.appendChild(h("p", { class: "aide", style: { marginTop: "12px" } }, "Les dimensions du coffret et ses pièces se règlent à l'étape 2."));
+    if (TELECHARGEMENT) p.appendChild(h("div", { class: "actions", style: { marginTop: "10px" } }, boutonPriseCommande(cmd, "prise-" + cmd.id)));
     p.appendChild(listeSuggestions("liste-finitions", FINITIONS));
     p.appendChild(zoneSuppression(cmd));
   }
