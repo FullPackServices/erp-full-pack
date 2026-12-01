@@ -762,6 +762,26 @@
   .tdb .ouvrir:hover { border-color: var(--orange); }
   .tdb-pied { margin-top: 22px; font-size: 12.5px; color: var(--doux); border-top: 1px solid var(--bord); padding-top: 12px; }
   @media (max-width: 600px) { .tdb .kpi-val { font-size: 28px; } .tdb .ligne-alerte { grid-template-columns: minmax(0, 1fr); } .tdb .ouvrir { justify-self: start; } }
+  .choix-type { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .carte-type { display: grid; gap: 8px; text-align: left; align-content: start; padding: 20px 22px; border: 2px solid var(--bord); border-radius: 14px; background: var(--carte); cursor: pointer; font: inherit; color: var(--texte); min-height: 190px; }
+  .carte-type:hover, .carte-type:focus-visible { border-color: var(--orange); }
+  .carte-type.surmesure { border-style: dashed; }
+  .carte-type, .carte-type span, .carte-type small { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  .carte-type { height: auto; }
+  .carte-type-titre { font-family: var(--titre); font-size: 21px; font-weight: 500; }
+  .carte-type-texte { font-size: 14.5px; color: var(--texte); line-height: 1.45; }
+  .carte-type small { color: var(--doux); font-size: 13px; line-height: 1.4; }
+  .bandeau-type { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--bord); background: var(--neutre-pale); margin-bottom: 14px; }
+  .bandeau-type.surmesure { border-color: var(--orange); background: var(--orange-pale); }
+  .autre-ligne { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) auto; gap: 8px; align-items: center; }
+  .vignettes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .vignette { display: grid; gap: 4px; justify-items: start; }
+  .vignette img { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bord); }
+  .options-groupe { border: 1px solid var(--bord); border-radius: 10px; padding: 8px 12px 12px; margin: 0; }
+  .options-groupe legend { font-size: 13px; font-weight: 600; color: var(--doux); padding: 0 6px; }
+  .case { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  .recap-cahier dl { margin: 0; display: grid; grid-template-columns: minmax(130px, 220px) 1fr; gap: 6px 14px; }
+  @media (max-width: 700px) { .autre-ligne { grid-template-columns: 1fr; } .recap-cahier dl { grid-template-columns: 1fr; } }
   .quatre-stock { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 800px) { .quatre-stock { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .barre-stock { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 16px 0 12px; }
@@ -995,6 +1015,44 @@
     { code: "FINITION", n: 5, nom: "Finition" },
     { code: "CONDITIONNEMENT", n: 6, nom: "Conditionnement" }
   ];
+
+  // Deux types de commande : le même parcours en 10 étapes, deux façons de saisir la demande.
+  // Classique : un modèle connu, une saisie guidée. Sur mesure : un cahier des charges libre.
+  var MODES = {
+    classique: { nom: "Coffret classique personnalisé", court: "Classique", detail: "Un modèle que nous maîtrisons déjà : caisse clouée ou coffret à charnières, avec ses options et sa personnalisation. Saisie guidée et rapide.", pour: "Dimensions dans une gamme connue, essence, finition, marquage à chaud, sérigraphie…" },
+    surmesure: { nom: "Coffret sur mesure", court: "Sur mesure", detail: "Une demande hors de nos fabrications habituelles. Une fiche complète et libre : dimensions, conception, matériaux, assemblage, accessoires, finitions, contraintes.", pour: "Projets spécifiques, comme le coffret ELLNER, qui demandent une description détaillée." }
+  };
+  var SECTIONS_CAHIER = [
+    ["dimensions", "Dimensions et conception", "Dimensions extérieures et intérieures, contenu à loger, forme, structure, plans de référence."],
+    ["materiaux", "Matériaux", "Essences, panneaux, métal, mousse, cuir, textile… avec les épaisseurs."],
+    ["assemblage", "Assemblage", "Collage, tourillons, queues d'aronde, vis, charnières, montage."],
+    ["accessoires", "Accessoires", "Charnières, fermoirs, poignées, cales, aménagement intérieur, pipette…"],
+    ["finitions", "Finitions", "Ponçage, teinte, vernis, huile, laque, doublure…"],
+    ["personnalisation", "Personnalisations", "Marquage, gravure, sérigraphie, incrustation : emplacements, visuels, couleurs."],
+    ["contraintes", "Contraintes techniques", "Normes, tolérances, poids, usage, environnement, délais ou livraison particuliers."]
+  ];
+  var OPTIONS_CLASSIQUES = [["Calage", ["Pastille de mousse", "Usinage goulot + mousse blanche", "Usinage goulot + mousse noire", "Usinage goulot + liège", "Guillotine haute", "Guillotine haute et basse"]],
+    ["Ouverture", ["Tirette rasante", "Tirette recouvrante", "Personnalisation de la tirette", "Charnières compas", "Cordon + perçage", "Fermoir"]],
+    ["Finitions", ["Personnalisation des grands côtés", "Angles arrondis", "Teinte et vernis"]]];
+
+  function modeDe(cmd) { return cmd && cmd.mode === "surmesure" ? "surmesure" : "classique"; }
+
+  function cahierPropre(c) {
+    c = c || {};
+    var r = { projet: String(c.projet || "").trim(), images: Array.isArray(c.images) ? c.images.filter(adresseSure) : [], autres: [] };
+    SECTIONS_CAHIER.forEach(function (s) { r[s[0]] = String(c[s[0]] || "").trim(); });
+    (Array.isArray(c.autres) ? c.autres : []).forEach(function (x) { if (x && (String(x.t || "").trim() || String(x.d || "").trim())) r.autres.push({ t: String(x.t || "").trim(), d: String(x.d || "").trim() }); });
+    return r;
+  }
+
+  // Le cahier des charges en lignes [titre, texte], pour l'affichage et les documents.
+  function lignesCahier(cmd) {
+    var c = cahierPropre(cmd.cahier), r = [];
+    if (c.projet) r.push(["Description du projet", c.projet]);
+    SECTIONS_CAHIER.forEach(function (s) { if (c[s[0]]) r.push([s[1], c[s[0]]]); });
+    c.autres.forEach(function (x) { r.push([x.t || "Autre caractéristique", x.d]); });
+    return r;
+  }
 
   var CAUSES_REBUT = ["Défaut du bois", "Erreur d'usinage", "Erreur d'assemblage", "Défaut de finition", "Casse en manipulation", "Mauvaise cote ou plan", "Autre"];
 
@@ -1404,6 +1462,7 @@
       "<div class=\"f-note\"><small>Spécificités de la pièce</small>" + (piece.commentaire ? echappe(piece.commentaire) : "Aucune remarque particulière.") + "</div>" +
       "</div></div>" +
       "<table class=\"f-ops\"><thead><tr><th>Opération</th><th>Machine</th><th>Passages</th><th>Temps prévu</th><th>Pièces faites</th><th>Opérateur</th><th>Début</th><th>Fin</th></tr></thead><tbody>" + lignes + "</tbody></table>" +
+      (modeDe(cmd) === "surmesure" && lignesCahier(cmd).length ? "<div class=\"f-note\" style=\"min-height:0;max-height:34mm;overflow:hidden\"><small>Commande sur mesure : cahier des charges</small>" + echappe(lignesCahier(cmd).map(function (l) { return l[0] + " : " + l[1]; }).join(" · ").slice(0, 700)) + "</div>" : "") +
       "<div class=\"f-remarques\">Remarques de l'opérateur</div>" +
       "<div class=\"f-controle\">Contrôle : ☐ après usinage ☐ après assemblage ☐ après finition</div>" +
       "<footer class=\"f-pied\"><span>" + echappe(cmd.numero) + " · " + echappe(of.numero) + "</span><span>Imprimé le " + echappe(new Date().toLocaleDateString("fr-FR")) + " · Full Pack Services</span></footer>" +
@@ -1439,6 +1498,7 @@
     var c = chiffrage(cmd), q = qteCommandee(cmd);
     var tableau = "<table class=\"f-ops\"><thead><tr><th>Désignation</th><th class=\"nb\">Quantité</th><th class=\"nb\">Prix unitaire HT</th><th class=\"nb\">Total HT</th></tr></thead><tbody>" +
       "<tr><td><b>" + echappe(cmd.produit || "Coffret") + "</b>" + (cmd.famille ? "<br>" + echappe(cmd.famille) : "") + "<br>" + echappe([cmd.essence, cmd.finition, cmd.marquage && cmd.marquage !== "aucun" ? "marquage " + cmd.marquage : ""].filter(Boolean).join(" · ")) +
+      (cmd.options && cmd.options.length ? "<br>Options : " + echappe(cmd.options.join(", ")) : "") + (modeDe(cmd) === "surmesure" && cahierPropre(cmd.cahier).projet ? "<br>" + echappe(cahierPropre(cmd.cahier).projet.slice(0, 400)) : "") +
       (cmd.coffret && cmd.coffret.longueur ? "<br>Dimensions extérieures : " + echappe([cmd.coffret.longueur, cmd.coffret.largeur, cmd.coffret.hauteur].join(" × ")) + " mm" : "") + "</td>" +
       "<td class=\"nb\">" + echappe(grouper(q)) + "</td><td class=\"nb\">" + echappe(euros(c.pu)) + "</td><td class=\"nb\">" + echappe(euros(c.prix)) + "</td></tr></tbody></table>" +
       "<table class=\"d-tot\"><tbody><tr><td>Total HT</td><td class=\"nb\">" + echappe(euros(c.prix)) + "</td></tr><tr><td>TVA</td><td class=\"nb\">en sus</td></tr></tbody></table>";
@@ -1554,10 +1614,41 @@
     return "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Feuille de prise de commande</title><style>" + CSS_FEUILLES + CSS_PRISE + "</style></head><body>" + p1 + p2 + "</body></html>";
   }
 
+  // Fiche de commande sur mesure : de grandes zones libres, une par rubrique du cahier des charges.
+  function priseSurMesureHTML(cmd) {
+    var c = cmd || null, cah = c ? cahierPropre(c.cahier) : cahierPropre({});
+    var champ = function (nom, valeur) { return "<div class=\"ch\"><small>" + echappe(nom) + "</small><b>" + echappe(valeur || "") + "</b></div>"; };
+    var coche = function (libelle) { return "<span class=\"cb\">☐ " + echappe(libelle) + "</span>"; };
+    var zone = function (titre, texte, grande) { return "<div class=\"zone\" style=\"" + (grande ? "flex:2" : "flex:1") + "\"><small>" + echappe(titre) + "</small>" + (texte ? "<span style=\"white-space:pre-wrap\">" + echappe(texte) + "</span>" : "") + "</div>"; };
+    var entete = "<header class=\"f-tete\"><img src=\"" + LOGO_SRC + "\" alt=\"Full Pack Services\"><div class=\"f-titre\"><small>Fiche de commande · coffret sur mesure</small><strong>" + echappe(c && c.numero ? c.numero : "N° ________") + "</strong></div></header>";
+    var pied = function (n) { return "<footer class=\"f-pied\"><span>Page " + n + " / 2 · Fiche libre : décrivez tout ce qui est nécessaire à la fabrication</span><span>Édité le " + echappe(new Date().toLocaleDateString("fr-FR")) + " · Full Pack Services · 10 allée de la Côte des Blancs, 51200 Épernay</span></footer>"; };
+    var autres = cah.autres.map(function (x) { return (x.t ? x.t + " : " : "") + x.d; }).join("\n");
+    var p1 = "<section class=\"pc\">" + entete +
+      "<h2>Client et projet</h2><div class=\"l l3\">" + champ("Société", c ? c.client : "") + champ("Code client", c ? c.codeClient : "") + champ("Date de la demande", "") + "</div>" +
+      "<div class=\"l l3\">" + champ("Contact", "") + champ("Téléphone", "") + champ("E-mail", "") + "</div>" +
+      "<div class=\"l l4\">" + champ("Projet ou cuvée", c ? c.produit : "") + champ("Quantité", c ? grouper(qteCommandee(c)) : "") + champ("Livraison souhaitée", c ? echeanceTexte(c.echeance) : "") + champ("Budget indicatif", "") + "</div>" +
+      zone("Description du projet", cah.projet, true) + zone("Dimensions et conception : extérieures, intérieures, contenu à loger, forme, structure", cah.dimensions, true) +
+      zone("Matériaux : essences, panneaux, métal, mousse, cuir, textile (épaisseurs)", cah.materiaux) + zone("Assemblage : collage, tourillons, queues d'aronde, vis, montage", cah.assemblage) +
+      pied(1) + "</section>";
+    var p2 = "<section class=\"pc\">" + entete +
+      zone("Accessoires : charnières, fermoirs, poignées, cales, aménagement intérieur", cah.accessoires) + zone("Finitions : ponçage, teinte, vernis, huile, laque, doublure", cah.finitions) +
+      zone("Personnalisations : marquage, gravure, sérigraphie, incrustation (emplacements, visuels, couleurs)", cah.personnalisation) +
+      zone("Contraintes techniques : normes, tolérances, poids, usage, délais particuliers", cah.contraintes) + zone("Autres caractéristiques", autres) +
+      zone("Croquis, cotes, repères", "", true) +
+      "<h2>Livraison et validation</h2><div class=\"cbs c3\">" + coche("Enlèvement par le client") + coche("Expédition transporteur") + coche("Palette / cartons") + coche("BAT demandé") + coche("Prototype demandé") + coche("Devis à envoyer sous 48 h") + "</div>" +
+      "<div class=\"sign\"><div>Pris par (nom, date)</div><div>Client : accord sur la fiche, date, signature</div></div>" +
+      pied(2) + "</section>";
+    return "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Fiche de commande sur mesure</title><style>" + CSS_FEUILLES + CSS_PRISE + "</style></head><body>" + p1 + p2 + "</body></html>";
+  }
+
+  // cmd : une commande (fiche pré-remplie), { mode, vierge: true } (fiche vierge d'un type), ou rien (classique vierge).
   function boutonPriseCommande(cmd, id) {
     if (!TELECHARGEMENT) return null;
-    return bouton(cmd ? "Feuille de prise de commande (pré-remplie)" : "Feuille de prise de commande vierge", function () {
-      telechargerDocument(cmd ? "prise-de-commande-" + cmd.numero + ".html" : "prise-de-commande-vierge.html", priseCommandeHTML(cmd), "Feuille enregistrée : ouvrez le fichier et imprimez-la en A4, recto (2 pages).");
+    var vierge = !cmd || cmd.vierge, sm = cmd && modeDe(cmd) === "surmesure", c = vierge ? null : cmd;
+    var libelle = vierge ? (sm ? "Fiche sur mesure vierge" : "Fiche classique vierge") : "Feuille de prise de commande (pré-remplie)";
+    return bouton(libelle, function () {
+      var fichier = vierge ? (sm ? "prise-de-commande-sur-mesure-vierge.html" : "prise-de-commande-vierge.html") : "prise-de-commande-" + c.numero + ".html";
+      telechargerDocument(fichier, sm ? priseSurMesureHTML(c) : priseCommandeHTML(c), "Feuille enregistrée : ouvrez le fichier et imprimez-la en A4, recto (2 pages).");
     }, { classe: "petit", ecriture: false, id: id });
   }
 
@@ -1899,6 +1990,7 @@
     if (!cmd) return undefined;
     var champ = cle.slice(i + 1);
     if (champ.indexOf("rebut.") === 0) { var r = (cmd.controles || {})[champ.slice(6)]; return r && r.rebut !== undefined ? r.rebut : 0; }
+    if (champ.indexOf("cahier.") === 0) { var vc = (cmd.cahier || {})[champ.slice(7)]; return vc === undefined || vc === null ? "" : vc; }
     if (champ.indexOf("coffret.") === 0) { var v = (cmd.coffret || {})[champ.slice(8)]; return v === undefined || v === null ? "" : v; }
     if (champ.indexOf("piece.") === 0) {
       var parts = champ.split(".");
@@ -2709,7 +2801,7 @@
     var cmds = etat.commandes;
     racine.appendChild(h("div", { class: "titre-page" },
       h("div", null, h("h1", null, "Commandes"), h("p", { class: "sous-titre" }, "De la demande client au bilan de marge, en 10 étapes.")),
-      h("div", { class: "actions" }, boutonPriseCommande(null, "prise-vierge"), lien("+ Nouvelle commande", "#nouvelle", "bouton principal grand"))));
+      h("div", { class: "actions" }, boutonPriseCommande(null, "prise-vierge"), boutonPriseCommande({ mode: "surmesure", vierge: true }, "prise-vierge-sm"), lien("+ Nouvelle commande", "#nouvelle", "bouton principal grand"))));
 
     var filtres = h("div", { class: "filtres", role: "group", "aria-label": "Filtrer par étape" });
     var ajouterFiltre = function (cle, texte, n) {
@@ -2720,8 +2812,13 @@
     ajouterFiltre("clos", "Clôturées", cmds.filter(function (c) { return c.clos; }).length);
     ajouterFiltre("perdues", "Devis refusés", cmds.filter(function (c) { return c.perdue; }).length);
     racine.appendChild(filtres);
+    racine.appendChild(h("div", { class: "filtres", role: "group", "aria-label": "Filtrer par type de commande", style: { marginTop: "-6px" } },
+      [["tous", "Tous types"], ["classique", "Classiques"], ["surmesure", "Sur mesure"]].map(function (o) {
+        return bouton([o[1] + " ", h("span", { class: "compte" }, o[0] === "tous" ? cmds.length : cmds.filter(function (c) { return modeDe(c) === o[0]; }).length)], function () { etat.filtreMode = o[0]; rendre(); }, { presse: (etat.filtreMode || "tous") === o[0], ecriture: false, id: "mode-" + o[0] });
+      })));
 
     var visibles = cmds.filter(function (c) {
+      if ((etat.filtreMode || "tous") !== "tous" && modeDe(c) !== etat.filtreMode) return false;
       if (etat.filtre === "clos") return c.clos;
       if (etat.filtre === "perdues") return c.perdue;
       if (!active(c)) return false;
@@ -2760,7 +2857,7 @@
     var ech = echeanceTexte(c.echeance);
     return h("a", { class: "fiche", href: "#commande-" + c.id },
       h("div", null,
-        h("div", { class: "numero" }, c.numero, c.codeClient ? pastille("neutre", "Code " + c.codeClient) : null, c.exemple ? pastille("neutre", "Exemple") : null, c.perdue ? pastille("alerte", "Devis refusé") : null),
+        h("div", { class: "numero" }, c.numero, badgeMode(c), c.codeClient ? pastille("neutre", "Code " + c.codeClient) : null, c.exemple ? pastille("neutre", "Exemple") : null, c.perdue ? pastille("alerte", "Devis refusé") : null),
         h("div", { class: "client" }, c.client || "Client à renseigner"),
         h("div", { class: "produit" }, [c.produit, nbPieces ? nbPieces + " pièces" : null].filter(Boolean).join(" · "))),
       h("div", null, barres, h("div", { class: "ou" }, c.clos ? h("strong", null, "Clôturée") : c.perdue ? h("strong", null, "Devis refusé") : [h("strong", null, "Étape " + c.etape + " · " + etape.nom), detail])),
@@ -2798,7 +2895,20 @@
     var n = etat.nouvelle;
     if (n.numero === undefined) n.numero = prochainNumero();
     racine.appendChild(h("a", { class: "retour", href: "#commandes" }, "← Commandes"));
-    racine.appendChild(h("div", { class: "titre-page" }, h("div", null, h("h1", null, "Nouvelle commande"), h("p", { class: "sous-titre" }, "Étape 1 — Demande client")), boutonPriseCommande(null, "prise-vierge-n")));
+    racine.appendChild(h("div", { class: "titre-page" }, h("div", null, h("h1", null, "Nouvelle commande"), h("p", { class: "sous-titre" }, "Étape 1 — Demande client")), n.mode ? boutonPriseCommande({ mode: n.mode, vierge: true }, "prise-vierge-n") : null));
+    if (!n.mode) {
+      racine.appendChild(h("div", { class: "carte carte-corps" },
+        h("h2", { style: { marginBottom: "4px" } }, "Quel type de commande ?"),
+        h("p", { class: "aide", style: { marginBottom: "14px" } }, "Ce choix détermine la fiche de prise de commande. Le reste du parcours (chiffrage, fabrication, livraison) est le même."),
+        h("div", { class: "choix-type", role: "group", "aria-label": "Type de commande" }, Object.keys(MODES).map(function (k) {
+          return h("button", { type: "button", class: "carte-type " + k, id: "type-" + k, onclick: function () { n.mode = k; rendre(); } },
+            h("span", { class: "carte-type-titre" }, MODES[k].nom), h("span", { class: "carte-type-texte" }, MODES[k].detail), h("small", null, MODES[k].pour));
+        }))));
+      return;
+    }
+    racine.appendChild(h("div", { class: "bandeau-type " + n.mode, id: "bandeau-type" }, h("span", null, h("strong", null, MODES[n.mode].nom), " · " + (n.mode === "surmesure" ? "fiche détaillée et libre" : "saisie guidée sur nos modèles")),
+      bouton("Changer de type", function () { delete n.mode; rendre(); }, { classe: "discret petit", ecriture: false, id: "changer-type" })));
+    if (n.mode === "surmesure") { formSurMesure(racine, n); return; }
     var carte = h("div", { class: "carte carte-corps" });
     carte.appendChild(h("div", { class: "citation" }, ETAPES[0].doc, h("small", null, "Extrait de « Notre processus de fabrication »")));
     carte.appendChild(h("div", { class: "grille" },
@@ -2826,8 +2936,41 @@
       champNouvelle("finition", "Finition", { liste: "liste-finitions", indice: "Teinte + vernis" }),
       h("label", { class: "champ", for: "n-marquage" }, "Marquage", selecteur("n-marquage", MARQUAGES, n.marquage, function (ev) { n.marquage = ev.target.value; })),
       champNouvelle("notes", "Contraintes et remarques", { multiligne: true, large: true })));
+    carte.appendChild(optionsClassiques(function () { return n.options; }, function (v) { n.options = v; rendre(); }, false));
     carte.appendChild(listeSuggestions("liste-clients", clientsConnus()));
     carte.appendChild(listeSuggestions("liste-finitions", FINITIONS));
+    carte.appendChild(h("div", { class: "pied-etape" },
+      lien("Annuler", "#commandes", "bouton discret"),
+      bouton("Créer la commande et passer au chiffrage →", creerCommande, { classe: "principal grand", id: "creer" })));
+    racine.appendChild(carte);
+  }
+
+
+  // Fiche de commande sur mesure : identification, repères, puis le cahier des charges complet.
+  function formSurMesure(racine, n) {
+    n.cahier = n.cahier || {};
+    var carte = h("div", { class: "carte carte-corps" });
+    carte.appendChild(h("div", { class: "grille" },
+      champNouvelle("numero", "Numéro de commande (référence interne)", { requis: true, aide: "Pré-rempli ; modifiez-le si vous avez déjà une référence." }),
+      champNouvelle("client", "Client", { requis: true, liste: "liste-clients", indice: "Maison de Champagne…" }),
+      champNouvelle("codeClient", "Code client", { indice: "ex. ELL-01" }),
+      champNouvelle("produit", "Projet ou cuvée", { requis: true, indice: "Coffret sur mesure cuvée…" }),
+      champNouvelle("quantite", "Quantité commandée", { requis: true, type: "number", indice: "150" }),
+      champNouvelle("echeance", "Livraison souhaitée", { type: "date" })));
+    carte.appendChild(h("h3", { style: { margin: "18px 0 8px" } }, "Repères"));
+    carte.appendChild(h("div", { class: "grille" },
+      h("label", { class: "champ", for: "n-essence" }, "Essence principale", selecteur("n-essence", ESSENCES.map(function (e) { return [e, e]; }), n.essence, function (ev) { n.essence = ev.target.value; })),
+      h("label", { class: "champ", for: "n-famille" }, h("span", null, "Famille la plus proche (facultatif)"), selecteurFamille("n-famille", n.famille, function (ev) { n.famille = ev.target.value; })),
+      h("div", { class: "champ large" }, h("span", null, "Dimensions extérieures connues (mm), facultatif : longueur × largeur × hauteur, épaisseur"),
+        h("div", { class: "dims4" },
+          champNouvelle("longueur", "", { nu: true, type: "number", indice: "Longueur", aria: "Longueur en mm" }), champNouvelle("largeur", "", { nu: true, type: "number", indice: "Largeur", aria: "Largeur en mm" }),
+          champNouvelle("hauteur", "", { nu: true, type: "number", indice: "Hauteur", aria: "Hauteur en mm" }), champNouvelle("epaisseur", "", { nu: true, type: "number", indice: "Épaisseur", aria: "Épaisseur en mm" })),
+        h("label", { class: "case", style: { marginTop: "6px" } }, h("input", { type: "checkbox", id: "n-gabarit", checked: !!n.gabarit, onchange: function (ev) { n.gabarit = ev.target.checked; } }), " Partir des pièces standard (dessus, dessous, côtés, fonds) calculées sur ces cotes"))));
+    carte.appendChild(h("h3", { style: { margin: "18px 0 8px" } }, "Cahier des charges"));
+    carte.appendChild(zonesCahier(function () { return n.cahier; }, function (s) { return "nouvelle:cahier." + s; }, function (s, v) { n.cahier[s] = v; return null; }, false));
+    carte.appendChild(lignesLibresCahier(function () { return n.cahier; }, function (a, silencieux) { n.cahier.autres = a; if (!silencieux) rendre(); }, false));
+    carte.appendChild(imagesCahier(function () { return n.cahier; }, function (i) { n.cahier.images = i; rendre(); }, false));
+    carte.appendChild(listeSuggestions("liste-clients", clientsConnus()));
     carte.appendChild(h("div", { class: "pied-etape" },
       lien("Annuler", "#commandes", "bouton discret"),
       bouton("Créer la commande et passer au chiffrage →", creerCommande, { classe: "principal grand", id: "creer" })));
@@ -2843,6 +2986,74 @@
     return "CMD-" + an + "-" + String(max + 1).padStart(3, "0");
   }
 
+
+  // ---- Cahier des charges sur mesure : mêmes composants à la création et sur la fiche.
+  function zonesCahier(lecture, cleBrouillon, enregistrer, desactive) {
+    var bloc = h("div", { class: "pile", style: { gap: "12px" } });
+    bloc.appendChild(champ(cleBrouillon("projet"), "Description du projet", function () { return lecture().projet || ""; }, function (saisie) { return enregistrer("projet", String(saisie)); },
+      { multiligne: true, large: true, desactive: desactive, id: "cahier-projet", aide: "Ce que veut le client, en quelques lignes : l'idée, l'usage, l'esprit du coffret." }));
+    SECTIONS_CAHIER.forEach(function (s) {
+      bloc.appendChild(champ(cleBrouillon(s[0]), s[1], function () { return lecture()[s[0]] || ""; }, function (saisie) { return enregistrer(s[0], String(saisie)); },
+        { multiligne: true, large: true, desactive: desactive, id: "cahier-" + s[0], aide: s[2] }));
+    });
+    return bloc;
+  }
+
+  function lignesLibresCahier(lecture, ecrireAutres, desactive) {
+    var autres = lecture().autres || [];
+    var bloc = h("div", { class: "pile", id: "cahier-autres", style: { gap: "8px" } },
+      h("h3", { style: { margin: "6px 0 0" } }, "Autres caractéristiques"),
+      h("p", { class: "aide" }, "Tout ce qui ne rentre pas dans les rubriques ci-dessus : ajoutez autant de lignes que nécessaire."));
+    autres.forEach(function (x, i) {
+      var maj = function (cle, v) { var courant = lecture().autres || []; var copie = courant.map(function (y) { return { t: y.t, d: y.d }; }); if (!copie[i]) return; copie[i][cle] = v; ecrireAutres(copie, true); };
+      bloc.appendChild(h("div", { class: "autre-ligne" },
+        h("input", { type: "text", id: "autre-t-" + i, placeholder: "Caractéristique", "aria-label": "Titre de la caractéristique " + (i + 1), value: x.t || "", disabled: desactive || !peutEcrire, onchange: function (ev) { maj("t", ev.target.value); } }),
+        h("input", { type: "text", id: "autre-d-" + i, placeholder: "Détail", "aria-label": "Détail de la caractéristique " + (i + 1), value: x.d || "", disabled: desactive || !peutEcrire, onchange: function (ev) { maj("d", ev.target.value); } }),
+        bouton("✕", function () { ecrireAutres(autres.filter(function (y, k) { return k !== i; })); }, { classe: "discret petit", aria: "Retirer la caractéristique " + (i + 1), disabled: desactive })));
+    });
+    bloc.appendChild(h("div", { class: "actions" }, bouton("+ Ajouter une caractéristique", function () { ecrireAutres(autres.concat([{ t: "", d: "" }])); }, { classe: "petit", id: "autre-ajouter", disabled: desactive })));
+    return bloc;
+  }
+
+  function imagesCahier(lecture, ecrireImages, desactive) {
+    var images = (lecture().images || []).filter(adresseSure);
+    var bloc = h("div", { class: "pile", id: "cahier-images", style: { gap: "8px" } },
+      h("h3", { style: { margin: "6px 0 0" } }, "Plans, croquis et photos de référence"));
+    if (images.length) bloc.appendChild(h("div", { class: "vignettes" }, images.map(function (u, i) {
+      return h("div", { class: "vignette" }, h("a", { href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: "Référence " + (i + 1) })),
+        bouton("Retirer", function () { ecrireImages(images.filter(function (x, k) { return k !== i; })); }, { classe: "discret petit", disabled: desactive }));
+    })));
+    if (ASSETS) bloc.appendChild(h("input", { type: "file", id: "cahier-fichier", accept: "image/*", disabled: desactive || !peutEcrire, "aria-label": "Ajouter une image de référence",
+      onchange: function (ev) { var f = ev.target.files && ev.target.files[0]; if (f) televerser(f, function (url) { ecrireImages(images.concat([url])); }); } }));
+    else bloc.appendChild(h("p", { class: "aide" }, "L'ajout d'images n'est pas disponible dans cette vue."));
+    return bloc;
+  }
+
+  function recapCahier(cmd) {
+    var lignes = lignesCahier(cmd), imgs = cahierPropre(cmd.cahier).images;
+    return h("details", { class: "carte carte-corps recap-cahier", id: "recap-cahier", open: true, style: { marginBottom: "14px" } },
+      h("summary", { style: { cursor: "pointer", fontWeight: "600" } }, "Cahier des charges sur mesure", pastille("attente", "Sur mesure")),
+      lignes.length ? h("dl", { style: { marginTop: "10px" } }, lignes.map(function (l) { return [h("dt", null, l[0]), h("dd", { style: { whiteSpace: "pre-wrap" } }, l[1])]; }))
+        : h("p", { class: "aide", style: { marginTop: "8px" } }, "Le cahier des charges est vide : complétez-le à l'étape 1."),
+      imgs.length ? h("div", { class: "vignettes" }, imgs.map(function (u, i) { return h("a", { href: u, target: "_blank", rel: "noopener", class: "vignette" }, h("img", { src: u, alt: "Référence " + (i + 1) })); })) : null,
+      h("p", { class: "aide", style: { marginTop: "8px" } }, "Construisez la nomenclature pièce par pièce : ajoutez les pièces utiles depuis la palette (« Pièce libre » pour tout le reste)."));
+  }
+
+  function optionsClassiques(lecture, ecrire, desactive) {
+    var choisies = lecture() || [];
+    var bloc = h("div", { class: "pile", id: "options-classiques", style: { gap: "10px" } }, h("h3", { style: { margin: "18px 0 0" } }, "Options demandées"));
+    OPTIONS_CLASSIQUES.forEach(function (g) {
+      bloc.appendChild(h("fieldset", { class: "options-groupe" }, h("legend", null, g[0]),
+        h("div", { class: "puces" }, g[1].map(function (o, i) {
+          var coche = choisies.indexOf(o) !== -1;
+          return bouton((coche ? "☑ " : "☐ ") + o, function () { ecrire(coche ? choisies.filter(function (x) { return x !== o; }) : choisies.concat([o])); }, { presse: coche, disabled: desactive, ecriture: false, id: "opt-" + slug(o) });
+        }))));
+    });
+    return bloc;
+  }
+
+  function badgeMode(cmd) { var m = modeDe(cmd); return pastille(m === "surmesure" ? "attente" : "neutre", MODES[m].court); }
+
   function creerCommande() {
     var n = etat.nouvelle;
     var manque = [];
@@ -2855,9 +3066,10 @@
     var coffret = { longueur: String(n.longueur || "").trim(), largeur: String(n.largeur || "").trim(), hauteur: String(n.hauteur || "").trim(), epaisseur: String(n.epaisseur || "").trim() };
     var pieces = [pieceCoffret([])];
     var dims = dimsCoffret({ coffret: coffret });
-    if (dims && dims.valideEp) {
+    var sm = n.mode === "surmesure";
+    if (dims && dims.valideEp && (!sm || n.gabarit)) {
       pieces = pieces.concat(piecesStandard(dims, n.essence));
-      if (n.typologie === "charniere") pieces.push(nouvellePiece(PALETTE.filter(function (p) { return p.code === "CHA"; })[0], dims, pieces, n.essence));
+      if (!sm && n.typologie === "charniere") pieces.push(nouvellePiece(PALETTE.filter(function (p) { return p.code === "CHA"; })[0], dims, pieces, n.essence));
     }
     var id = nouvelId("c");
     var numero = String(n.numero || "").trim() || prochainNumero();
@@ -2867,6 +3079,7 @@
       echeance: n.echeance || "", typologie: n.typologie || "standard", famille: String(n.famille || "").trim(),
       essence: n.essence || "Chêne", finition: String(n.finition || "").trim(), marquage: n.marquage || "aucun",
       notes: String(n.notes || "").trim(), coffret: coffret, pieces: pieces,
+      mode: sm ? "surmesure" : "classique", cahier: sm ? cahierPropre(n.cahier) : {}, options: sm ? [] : (n.options || []),
       etape: 2, historique: { "1": maintenant() }, prixUnitaireHT: "", coutMatiereEstime: "",
       prototypeRequis: true, controles: {}, creeLe: maintenant()
     };
@@ -2899,7 +3112,7 @@
     var d = dimsCoffret(cmd);
     racine.appendChild(h("div", { class: "titre-page" },
       h("div", null,
-        h("div", { class: "aide" }, cmd.numero, cmd.codeClient ? " · code client " + cmd.codeClient : null, " ", cmd.exemple ? pastille("neutre", "Exemple") : null),
+        h("div", { class: "aide" }, cmd.numero, cmd.codeClient ? " · code client " + cmd.codeClient : null, " ", badgeMode(cmd), " ", cmd.exemple ? pastille("neutre", "Exemple") : null),
         h("h1", null, cmd.client || "Client à renseigner"),
         h("p", { class: "sous-titre" }, [cmd.produit, grouper(qteCommandee(cmd)) + " coffrets", typo ? typo[1] : null, cmd.essence,
           d ? mm(d.L) + " × " + mm(d.l) + " × " + mm(d.H) + " mm" : null].filter(Boolean).join(" · "))),
@@ -2959,6 +3172,9 @@
       champCommande(cmd, "produit", "Produit ou cuvée", { requis: true, desactive: verrou, direct: true }),
       champCommande(cmd, "quantite", "Quantité commandée", { requis: true, type: "number", desactive: verrou, direct: true }),
       champCommande(cmd, "echeance", "Livraison souhaitée", { type: "date", desactive: verrou })));
+    p.appendChild(bandeauModeFiche(cmd, verrou));
+    if (modeDe(cmd) === "surmesure") formSurMesureFiche(p, cmd, verrou);
+    else {
     p.appendChild(h("h3", { style: { margin: "18px 0 8px" } }, "Typologie"));
     p.appendChild(choixCartes(TYPOLOGIES, cmd.typologie, function (v) { ecrire("commandes/" + cmd.id, { typologie: v }, "Enregistré"); }, verrou || !peutEcrire));
     p.appendChild(h("div", { class: "grille", style: { marginTop: "16px" } },
@@ -2970,10 +3186,36 @@
       h("label", { class: "champ", for: "s-marquage" }, "Marquage",
         selecteur("s-marquage", MARQUAGES, cmd.marquage, function (ev) { ecrire("commandes/" + cmd.id, { marquage: ev.target.value }, "Enregistré"); }, verrou || !peutEcrire)),
       champCommande(cmd, "notes", "Contraintes et remarques", { multiligne: true, large: true, desactive: verrou })));
-    p.appendChild(h("p", { class: "aide", style: { marginTop: "12px" } }, "Les dimensions du coffret et ses pièces se règlent à l'étape 2."));
+      p.appendChild(optionsClassiques(function () { return cmd.options; }, function (v) { ecrire("commandes/" + cmd.id, { options: v }, "Options enregistrées"); }, verrou || !peutEcrire));
+    }
+    p.appendChild(h("p", { class: "aide", style: { marginTop: "12px" } }, modeDe(cmd) === "surmesure" ? "La nomenclature (pièces et opérations) se construit à l'étape 2, pièce par pièce." : "Les dimensions du coffret et ses pièces se règlent à l'étape 2."));
     if (TELECHARGEMENT) p.appendChild(h("div", { class: "actions", style: { marginTop: "10px" } }, boutonPriseCommande(cmd, "prise-" + cmd.id)));
     p.appendChild(listeSuggestions("liste-finitions", FINITIONS));
     p.appendChild(zoneSuppression(cmd));
+  }
+
+
+  function bandeauModeFiche(cmd, verrou) {
+    var m = modeDe(cmd), autre = m === "surmesure" ? "classique" : "surmesure";
+    return h("div", { class: "bandeau-type " + m, id: "bandeau-type", style: { margin: "16px 0 0" } },
+      h("span", null, h("strong", null, MODES[m].nom), " · " + (m === "surmesure" ? "cahier des charges libre" : "saisie guidée sur nos modèles")),
+      bouton("Passer en « " + MODES[autre].court + " »", function () { ecrire("commandes/" + cmd.id, { mode: autre }, "Type de commande : " + MODES[autre].nom); }, { classe: "discret petit", id: "changer-mode", disabled: verrou, titre: "Ne perd aucune information : seule la présentation de la fiche change." }));
+  }
+
+  function formSurMesureFiche(p, cmd, verrou) {
+    var ecrireCahier = function (patch) { ecrire("commandes/" + cmd.id, { cahier: patch }, "Cahier des charges enregistré"); };
+    p.appendChild(h("div", { class: "grille", style: { marginTop: "16px" } },
+      h("label", { class: "champ", for: "s-essence" }, "Essence principale", selecteur("s-essence", ESSENCES.map(function (x) { return [x, x]; }), cmd.essence, function (ev) { ecrire("commandes/" + cmd.id, { essence: ev.target.value }, "Enregistré"); }, verrou || !peutEcrire)),
+      h("label", { class: "champ", for: "s-famille" }, h("span", null, "Famille la plus proche (facultatif)"), selecteurFamille("s-famille", cmd.famille, function (ev) { ecrire("commandes/" + cmd.id, { famille: ev.target.value }, "Famille enregistrée"); }, verrou || !peutEcrire))));
+    p.appendChild(h("h3", { style: { margin: "18px 0 8px" } }, "Cahier des charges"));
+    p.appendChild(zonesCahier(function () { return cmd.cahier; }, function (s) { return cmd.id + ":cahier." + s; }, function (s, v) {
+      var vv = String(v).trim();
+      if (vv === String((cmd.cahier || {})[s] || "")) return null;
+      var patch = {}; patch[s] = vv; ecrireCahier(patch); return vv;
+    }, verrou));
+    p.appendChild(lignesLibresCahier(function () { return cmd.cahier; }, function (a) { ecrireCahier({ autres: a }); }, verrou));
+    p.appendChild(imagesCahier(function () { return cmd.cahier; }, function (i) { ecrireCahier({ images: i }); }, verrou));
+    p.appendChild(champCommande(cmd, "notes", "Remarques générales", { multiligne: true, large: true, desactive: verrou }));
   }
 
   function zoneSuppression(cmd) {
@@ -2995,6 +3237,7 @@
   // --- Étape 2 : nomenclature, opérations par pièce, chiffrage --------
 
   function panneau2(p, cmd) {
+    if (modeDe(cmd) === "surmesure") p.appendChild(recapCahier(cmd));
     var onglet = etat.vue2[cmd.id] || "pieces";
     p.appendChild(h("div", { class: "onglets-int", role: "group", "aria-label": "Parties du chiffrage" },
       bouton("① Coffret, pièces et opérations", function () { etat.vue2[cmd.id] = "pieces"; rendre(); }, { presse: onglet === "pieces", ecriture: false, id: "onglet-pieces" }),
@@ -5474,7 +5717,7 @@
   function statsFamilles() {
     var parFam = {};
     etat.commandes.forEach(function (cmd) {
-      if (cmd.perdue || !(cmd.clos || cmd.etape >= 7)) return;
+      if (cmd.perdue || modeDe(cmd) === "surmesure" || !(cmd.clos || cmd.etape >= 7)) return;
       var reel = 0;
       pointagesDe(cmd).forEach(function (p) { reel += dureePointage(p) || 0; });
       var lancee = lanceeDe(cmd);
@@ -5840,7 +6083,7 @@
     lignes.push("Commandes en cours : " + actives.length + ". Devis refusés : " + etat.commandes.filter(function (c) { return c.perdue; }).length + ". Clôturées : " + etat.commandes.filter(function (c) { return c.clos; }).length + ".");
     actives.slice(0, 40).forEach(function (c) {
       lignes.push("- " + c.numero + " | " + (c.client || "?") + " | " + (c.produit || "?") + " | " + qteCommandee(c) + " coffrets | étape " + c.etape + " (" + ETAPES[c.etape - 1].nom + ")" +
-        (c.echeance ? " | livraison promise " + c.echeance + " (S" + numeroSemaine(dateDe(c.echeance)) + ")" : "") + (enRetardEcheance(c) ? " | EN RETARD" : ""));
+        (c.echeance ? " | livraison promise " + c.echeance + " (S" + numeroSemaine(dateDe(c.echeance)) + ")" : "") + (enRetardEcheance(c) ? " | EN RETARD" : "") + (modeDe(c) === "surmesure" ? " | SUR MESURE" : ""));
     });
     var plan = planning();
     lignes.push("Planning : " + plan.lignes.filter(function (l) { return l.statut === "retard"; }).length + " commande(s) en retard prévu ; travail restant " + heuresTexte(plan.total) + " ; capacité " + nbOperateursAtelier() + " opérateurs × " + formater(heuresSemaine(), 2, 0) + " h/semaine.");
@@ -6610,6 +6853,9 @@
     }
     c.pieces = pieces.map(function (p) { return p.matiere ? Object.assign({}, p, { matiere: essenceCanon(p.matiere) }) : p; });
     c.essence = essenceCanon(c.essence) || "Chêne";
+    c.mode = d.mode === "surmesure" ? "surmesure" : "classique";
+    c.cahier = cahierPropre(d.cahier);
+    c.options = Array.isArray(d.options) ? d.options.filter(function (x) { return typeof x === "string"; }) : [];
     return c;
   }
 

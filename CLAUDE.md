@@ -204,6 +204,17 @@ finitions, marquages, frais techniques) sans aucun prix, la grille n'étant pas
 officielle. Les listes du prototype suivent la grille : typologies « caisse
 clouée » et « coffret à charnières », marquage « découpe laser » ajouté.
 
+Deux types de commande, choisis dès la première étape (`mode` sur la commande :
+`classique` ou `surmesure`, absent = classique). Même parcours en 10 étapes, même
+nomenclature, même planning ; seule la saisie de la demande change. Classique :
+formulaire guidé sur nos modèles (typologie, famille, dimensions, essence, finition,
+marquage) et options de la grille cochables (`options`). Sur mesure : cahier des
+charges libre (`cahier` : projet, dimensions, matériaux, assemblage, accessoires,
+finitions, personnalisation, contraintes, lignes libres, images), pièces à construire
+une à une à l'étape 2, exclu des moyennes par famille. Le type se change sans perte de
+données. Il est visible dans la liste (filtre), l'en-tête, la fiche de prise de
+commande (deux versions A4), le devis et les feuilles de production.
+
 Famille de produit : liste déroulante des 13 `FAMILLES` (création et étape 1),
 sans saisie libre ; une valeur ancienne reste visible « hors liste ». Facultative.
 
