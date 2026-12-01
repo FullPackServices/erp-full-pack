@@ -170,7 +170,8 @@ Tableau de bord : mise en page de `prototype/maquette-tableau-de-bord.html`
 (4 indicateurs, évolution CA / commandes / heures prévues et réalisées par
 semaine, mois, année ou période libre, suivi de production, machines, alertes),
 tous les chiffres calculés. Les graphiques d'activité de l'ancien tableau sont
-sous Indicateurs. Le planning affiche les numéros de semaine ISO (S48…).
+sous Indicateurs. Le planning affiche les numéros de semaine ISO (S48…) et s'ouvre en « Tout voir » :
+la frise entière tient dans la largeur de la page, sans défilement horizontal.
 
 Stocks : volet « Stocks » de la maquette (collections `stocks` et
 `mouvementsStock`). Quantités entières et seuils seulement, jamais de prix

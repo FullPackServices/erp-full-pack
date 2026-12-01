@@ -1075,7 +1075,7 @@
     emplacements: [], interventions: [], achats: [],
     plan: null, planCle: null, planAdmin: false, planFlux: false, machineSel: null,
     sousAtelier: "plan",
-    planZoom: lireLocal("fps-plan-zoom") || "mois", chronoX: null, chronoZoom: null,
+    planZoom: lireLocal("fps-plan-zoom2") || "tout", chronoX: null, chronoZoom: null,
     kpiPeriode: lireLocal("fps-kpi-periode") || "trimestre",
     kpiVue: lireLocal("fps-kpi-vue") || "kpi",
     tdbPeriode: ["semaine", "mois", "annee", "perso"].indexOf(lireLocal("fps-tdb-periode")) !== -1 ? lireLocal("fps-tdb-periode") : "mois",
@@ -3802,8 +3802,8 @@
   function vuePlanning(racine) {
     var plan = planning();
     var nbOp = nbOperateursAtelier();
-    var zoom = PAS_JOUR[etat.planZoom] ? etat.planZoom : "mois";
-    var px = PAS_JOUR[zoom];
+    var zoom = PAS_JOUR[etat.planZoom] || etat.planZoom === "tout" ? etat.planZoom : "tout";
+    var px = PAS_JOUR[zoom] || 0;
     var auj = jourCalendaire(new Date());
 
     var debutFenetre = ajouterJours(auj, -14);
@@ -3814,6 +3814,9 @@
     });
     while (debutFenetre.getDay() !== 1) debutFenetre = ajouterJours(debutFenetre, -1);
     var nbJours = ecartJours(debutFenetre, finFenetre) + 1;
+    // « Tout voir » : la frise entière tient dans la largeur de la page, sans défilement horizontal.
+    var largeurPage = (document.getElementById("vue") || {}).clientWidth || window.innerWidth;
+    if (zoom === "tout") px = Math.max(5, Math.floor((largeurPage - 4 - NOM_LARGEUR) / nbJours));
     var largeur = NOM_LARGEUR + nbJours * px;
     var xJour = function (d) { return NOM_LARGEUR + ecartJours(debutFenetre, d) * px; };
     var nbEnRetard = plan.lignes.filter(function (l) { return l.statut === "retard"; }).length;
@@ -3836,8 +3839,8 @@
     var saut = zoom === "trimestre" ? 28 : 7;
     carte.appendChild(h("div", { class: "gantt-barre" }, h("div", { class: "gantt-titre" }, mois, h("span", { class: "gantt-sem-auj", id: "semaine-courante" }, "Semaine " + numeroSemaine(auj) + " en cours")),
       h("div", { class: "actions" },
-        h("div", { class: "segments", role: "group", "aria-label": "Échelle" }, [["semaine", "Semaine"], ["mois", "Mois"], ["trimestre", "Trimestre"]].map(function (z) {
-          return bouton(z[1], function () { etat.planZoom = z[0]; ecrireLocal("fps-plan-zoom", z[0]); etat.chronoX = null; rendre(); }, { presse: zoom === z[0], ecriture: false, classe: "petit", id: "zoom-" + z[0] });
+        h("div", { class: "segments", role: "group", "aria-label": "Échelle" }, [["tout", "Tout voir"], ["semaine", "Semaine"], ["mois", "Mois"], ["trimestre", "Trimestre"]].map(function (z) {
+          return bouton(z[1], function () { etat.planZoom = z[0]; ecrireLocal("fps-plan-zoom2", z[0]); etat.chronoX = null; rendre(); }, { presse: zoom === z[0], ecriture: false, classe: "petit", id: "zoom-" + z[0] });
         })),
         bouton("‹", function () { defiler(-saut); }, { aria: "Période précédente", ecriture: false, classe: "petit", id: "chrono-prec" }),
         bouton("Aujourd'hui", function () { aller(auj, true); }, { ecriture: false, classe: "petit", id: "chrono-auj" }),
@@ -3851,8 +3854,8 @@
       var we = d.getDay() === 0 || d.getDay() === 6;
       var estAuj = d.getTime() === auj.getTime();
       if (d.getDate() === 1 || j2 === 0) entete.appendChild(h("span", { class: "gantt-mois-tick", style: { left: xJour(d) + 6 + "px" } }, fmtMois.format(d)));
-      if (zoom !== "trimestre" || d.getDay() === 1 || estAuj) {
-        var largeurJour = estAuj ? 24 : px;
+      if (px >= 26 || d.getDay() === 1 || estAuj) {
+        var largeurJour = estAuj ? 24 : Math.max(px, 22);
         entete.appendChild(h("span", { class: "gantt-jour" + (we ? " we" : "") + (estAuj ? " auj" : ""), style: { left: xJour(d) + (px - largeurJour) / 2 + "px", width: largeurJour + "px" } }, String(d.getDate())));
       }
       if (d.getDay() === 1) {
@@ -3867,7 +3870,7 @@
     fonds.appendChild(h("div", { class: "gantt-aujourdhui", style: { left: xJour(auj) + px / 2 + "px" } }));
     corps.appendChild(fonds);
 
-    if (!plan.lignes.length) corps.appendChild(h("div", { class: "gantt-rang", style: { height: "56px" } }, h("p", { class: "vide", style: { position: "sticky", left: "0", margin: "0", padding: "14px 16px" } }, "Aucune commande à planifier. Elles apparaissent ici dès l'étape 2.")));
+    if (!plan.lignes.length) corps.appendChild(h("div", { class: "gantt-rang", style: { height: "56px" } }, h("p", { class: "vide", style: { position: "sticky", left: "0", margin: "0", padding: "14px 16px", width: Math.max(260, largeurPage - 60) + "px", whiteSpace: "normal" } }, "Aucune commande à planifier. Elles apparaissent ici dès l'étape 2.")));
     plan.lignes.forEach(function (l) {
       var c = l.cmd;
       var couleur = couleurEssence(c.essence);
