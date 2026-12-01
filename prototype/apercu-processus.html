@@ -1132,8 +1132,13 @@
   function majoration() { var v = parametreDecimal(CLE_MAJ, 4); return v === null ? 500 : v; }
   function tauxC() { return parametreDecimal(CLE_TAUX, 2); }
   function heuresSemaine() { var v = parametreDecimal(CLE_HEURES, 2); return v === null ? 3500 : v; }
-  // Capacité de l'atelier : 4 opérateurs à 35 h par semaine, sauf réglage contraire.
-  function nbOperateursAtelier() { var n = versEchelle(etat.parametres[CLE_NB_OPERATEURS], 0); return n && n > 0 ? n : 4; }
+  // Capacité de l'atelier : 35 h par semaine et par opérateur. Le nombre d'opérateurs est celui du
+  // paramètre s'il est saisi, sinon celui des personnes listées dans Réglages → Opérateurs, sinon 5.
+  function nbOperateursAtelier() {
+    var n = versEchelle(etat.parametres[CLE_NB_OPERATEURS], 0);
+    if (n && n > 0) return n;
+    return etat.operateurs.length || 5;
+  }
 
   function categorie(code) {
     for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].code === code) return CATEGORIES[i];
@@ -3824,7 +3829,7 @@
     racine.appendChild(h("div", { class: "titre-page" },
       h("div", null, h("h1", null, "Planning"),
         h("p", { class: "sous-titre" }, plan.lignes.length + " commande" + (plan.lignes.length > 1 ? "s" : "") + " à produire · " +
-          heuresTexte(plan.total) + " de travail · " + nbOp + " opérateurs × " + formater(heuresSemaine(), 2, 0) + FINE + "h par semaine" +
+          heuresTexte(plan.total) + " de travail · " + nbOp + " opérateur" + (nbOp > 1 ? "s" : "") + " × " + formater(heuresSemaine(), 2, 0) + FINE + "h par semaine" +
           (nbEnRetard ? " · " : ""), nbEnRetard ? h("strong", { style: { color: "var(--alerte)" } }, nbEnRetard + " en retard") : null))));
 
     var carte = h("section", { class: "carte gantt", "aria-label": "Planning des commandes" });
@@ -5874,7 +5879,7 @@
 
   function consignesAssistant() {
     return [
-      "Tu es l'assistant intégré à l'ERP de Full Pack Services, une PME d'Épernay qui fabrique à la commande des coffrets et caisses en bois pour les maisons de Champagne. 4 opérateurs en atelier, 20 à 30 commandes par mois.",
+      "Tu es l'assistant intégré à l'ERP de Full Pack Services, une PME d'Épernay qui fabrique à la commande des coffrets et caisses en bois pour les maisons de Champagne. 5 opérateurs en atelier, 20 à 30 commandes par mois.",
       "",
       "Ce que contient l'ERP :",
       "- Tableau de bord, Indicateurs (commercial, délais, production, qualité, rentabilité, temps réels), Commandes, Planning (chronologie avec numéros de semaine), Atelier (plan des machines et ordres de fabrication), Stocks (articles, seuils, entrées, sorties par commande, inventaires, à commander, bons de commande fournisseurs et réceptions), maintenance des machines dans la fiche machine, devis client et bon de livraison A4 dans la commande, Assistant, Réglages.",
@@ -6501,7 +6506,7 @@
       [CLE_TAUX, "Taux horaire atelier (€ HT, par salarié)", "Multiplie les heures de main-d'œuvre.", ""],
       [CLE_MAJ, "Majoration des quantités lancées", "0.05 pour +5 %, pour absorber les rebuts.", ""],
       [CLE_REGLAGE, "Temps de réglage par défaut (min)", "Compté une seule fois par opération et par ordre de fabrication.", ""],
-      [CLE_NB_OPERATEURS, "Opérateurs en atelier", "Capacité du planning et des indicateurs. Vide : 4.", "4"],
+      [CLE_NB_OPERATEURS, "Opérateurs en atelier", "Capacité du planning et des indicateurs. Vide : le nombre d'opérateurs listés dans l'onglet Opérateurs.", "5"],
       [CLE_HEURES, "Heures de travail par semaine et par opérateur", "Capacité du planning. Vide : 35 h, la durée légale.", "35"],
       [CLE_ATELIER_L, "Largeur de l'atelier (cm)", "Dimensions du plan de l'atelier. Vide : 3 000 × 1 600 cm.", "3000"],
       [CLE_ATELIER_P, "Profondeur de l'atelier (cm)", "Le plan est dessiné à cette échelle, en centimètres.", "1600"]

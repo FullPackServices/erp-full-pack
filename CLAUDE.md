@@ -1,6 +1,7 @@
 # SaaS Full Pack Services
 
-PME de coffrets et caisses bois sur mesure à Épernay, 4 à 5 opérateurs en atelier.
+PME de coffrets et caisses bois sur mesure à Épernay, 5 opérateurs en atelier
+(GREGORY, JORDAN, MAUD, PHILIPPE, THIERRY).
 Fabrication à la commande : chaque commande a sa propre nomenclature.
 Volume : 20 à 30 commandes par mois.
 
@@ -108,8 +109,9 @@ de son document de processus, pas par référentiel. La maquette de
 2, 4 et 6 doivent le reprendre.
 
 Planning : chronologie façon Notion (une barre par commande, couleur par
-étape, glisser pour fixer une date de début). Capacité : 4 opérateurs ×
-35 h par semaine, paramètres `nb_operateurs_atelier` et
+étape, glisser pour fixer une date de début). Capacité : 5 opérateurs ×
+35 h par semaine (le paramètre `nb_operateurs_atelier` l'emporte, sinon le nombre de
+personnes listées), paramètres `nb_operateurs_atelier` et
 `heures_semaine_operateur`.
 
 Planning : une ligne par commande, nom à gauche (client, référence, produit),

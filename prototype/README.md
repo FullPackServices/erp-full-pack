@@ -34,8 +34,8 @@ Ce qui reste une proposition, à valider :
   les vraies formules viennent du classeur (lot 2) ;
 - le coût matière se saisit à la main : le calcul sur panneaux achetés,
   gâche incluse, arrive avec le portage de CALCUL BOIS (lot 3) ;
-- la capacité du planning prend 4 opérateurs à 35 h par semaine tant que
-  les opérateurs et les heures ne sont pas saisis.
+- la capacité du planning prend 5 opérateurs (ou le nombre de personnes listées
+  dans Réglages) à 35 h par semaine tant que les heures ne sont pas saisies.
 
 Le plan de l'atelier est une vue de dessus en SVG, à l'échelle, en
 centimètres : zoom, déplacement, clic sur une machine, déplacement des
