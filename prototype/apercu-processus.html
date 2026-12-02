@@ -1451,7 +1451,7 @@
     ".f-controle{display:flex;gap:6mm;margin-top:1.5mm;color:#1d1b19;font-size:9pt}" +
     ".f-pied{display:flex;justify-content:space-between;font-size:7.5pt;color:#6f6962}";
 
-  function feuilleOF(cmd, of) {
+  function feuilleOF(cmd, of, bois) {
     var piece = of.piece, coffret = piece.genre === "coffret";
     var tc = typeCoupe(piece.typeCoupe);
     var photo = adresseSure(piece.imageUrl), bat = adresseSure(cmd.batImageUrl);
@@ -1483,6 +1483,14 @@
         "<div class=\"f-case\"><small>Dimensions finies, L × l × ép.</small><b>" + echappe(mm(piece.longueur)) + " × " + echappe(mm(piece.largeur)) + " × " + echappe(mm(piece.epaisseur)) + " mm</b></div>" +
         "<div class=\"f-case\"><small>Débit (surcotes)</small><b>" + echappe(debit) + "</b></div>" +
         "<div class=\"f-case\" style=\"grid-column:1/3\"><small>Type de coupe</small><b>" + echappe(tc ? tc.nom : "—") + "</b></div></div>") +
+      (function () {
+        var dp = coffret || !bois ? null : debitDePiece(bois, piece.code);
+        if (!dp) return "";
+        var txt = "<b>" + echappe(grouper(dp.total)) + " pièces</b> dans : " + echappe(dp.format) + ". " + (dp.propres ? echappe(grouper(dp.propres)) + " sur plaque entière" : "") +
+          dp.recu.map(function (r) { return (dp.propres ? ", " : "") + "<b>" + echappe(grouper(r.n)) + " dans les chutes des " + echappe(r.de) + "</b>"; }).join("") + ".";
+        if (dp.donne.length) txt += " <b>Garder les chutes</b> : elles servent aux " + dp.donne.map(function (d) { return echappe(d.pour) + " (" + echappe(grouper(d.n)) + ")"; }).join(", ") + ".";
+        return "<div class=\"f-note\" style=\"min-height:0;margin-top:2mm\"><small>Débit dans le bois</small>" + txt + "</div>";
+      })() +
       "<div class=\"f-note\"><small>Spécificités de la pièce</small>" + (piece.commentaire ? echappe(piece.commentaire) : "Aucune remarque particulière.") + "</div>" +
       "</div></div>" +
       "<table class=\"f-ops\"><thead><tr><th>Opération</th><th>Machine</th><th>Passages</th><th>Temps prévu</th><th>Pièces faites</th><th>Opérateur</th><th>Début</th><th>Fin</th></tr></thead><tbody>" + lignes + "</tbody></table>" +
@@ -1531,12 +1539,49 @@
     return documentHTML("Devis " + cmd.numero, "Devis", cmd.numero, [["Client", (cmd.client || "") + (cmd.codeClient ? " · " + cmd.codeClient : "")], ["Produit", cmd.produit], ["Quantité", grouper(q) + " coffrets"], ["Livraison souhaitée", echeanceTexte(cmd.echeance)]], tableau, apres, "Devis " + cmd.numero);
   }
 
-  function bonLivraisonHTML(cmd) {
-    var livree = Number(cmd.quantiteLivree) || qteCommandee(cmd);
-    var tableau = "<table class=\"f-ops\"><thead><tr><th>Désignation</th><th class=\"nb\">Commandé</th><th class=\"nb\">Livré</th><th>Remarque à la réception</th></tr></thead><tbody>" +
-      "<tr><td><b>" + echappe(cmd.produit || "Coffret") + "</b>" + (cmd.famille ? "<br>" + echappe(cmd.famille) : "") + "</td><td class=\"nb\">" + echappe(grouper(qteCommandee(cmd))) + "</td><td class=\"nb\">" + echappe(grouper(livree)) + "</td><td class=\"vide\" style=\"height:20mm\"></td></tr></tbody></table>";
-    var apres = "<div class=\"d-sign\"><div>Expédié par Full Pack Services</div><div>Reçu par le client : date, nom et signature</div></div>";
-    return documentHTML("Bon de livraison " + cmd.numero, "Bon de livraison", "BL " + cmd.numero, [["Client", (cmd.client || "") + (cmd.codeClient ? " · " + cmd.codeClient : "")], ["Commande", cmd.numero], ["Produit", cmd.produit], ["Livraison", cmd.livreeLe ? jourDe(cmd.livreeLe) : echeanceTexte(cmd.echeance)]], tableau, apres, "BL " + cmd.numero);
+  // Étiquettes de palette, A5 portrait, une par palette : destinataire, adresse et projet.
+  // Le bon de livraison reste dans EBP ; l'ERP n'en produit pas.
+  var CSS_ETIQUETTE = "@page{size:A5 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#1d1b19;background:#fff}" +
+    ".et{width:132mm;height:194mm;display:flex;flex-direction:column;gap:5mm;page-break-after:always;overflow:hidden}.et:last-child{page-break-after:auto}" +
+    ".et-tete{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e8772e;padding-bottom:3mm}.et-tete img{width:38mm;height:auto}" +
+    ".et-pal{text-align:right}.et-pal small{display:block;font-size:9pt;letter-spacing:.12em;text-transform:uppercase;color:#6f6962}.et-pal strong{font-size:30pt;line-height:1}.et-pal span{display:block;font-size:13pt;margin-top:1mm}" +
+    ".et-dest small,.et-projet small{display:block;font-size:8pt;letter-spacing:.1em;text-transform:uppercase;color:#6f6962;margin-bottom:1mm}" +
+    ".et-dest{border:2px solid #1d1b19;border-radius:2mm;padding:4mm 5mm;flex:1}.et-nom{font-size:23pt;font-weight:700;line-height:1.1;overflow-wrap:anywhere}" +
+    ".et-adr{font-size:17pt;line-height:1.3;margin-top:3mm;white-space:pre-wrap;overflow-wrap:anywhere}.et-contact{font-size:12pt;margin-top:3mm;color:#3a3733}" +
+    ".et-projet{border:1px solid #d9d3cb;border-radius:2mm;padding:3mm 4mm}.et-projet table{width:100%;border-collapse:collapse;font-size:11.5pt}" +
+    ".et-projet td{padding:1.2mm 0;vertical-align:top}.et-projet td:first-child{width:38mm;color:#6f6962;font-size:9.5pt;text-transform:uppercase;letter-spacing:.05em}.et-projet b{font-size:13pt}" +
+    ".et-mention{border:2px solid #b3261e;color:#b3261e;border-radius:2mm;padding:2.5mm 4mm;font-size:14pt;font-weight:700;text-align:center}" +
+    ".et-pied{font-size:8pt;color:#6f6962;display:flex;justify-content:space-between}";
+
+  // Répartition des coffrets sur les palettes : égale, ou par lots de « coffrets par palette » (la dernière prend le reste).
+  function repartitionPalettes(cmd) {
+    var total = Number(cmd.quantiteLivree) || qteCommandee(cmd);
+    var par = Math.floor(Number(cmd.coffretsParPalette) || 0);
+    var res = [];
+    if (par > 0) {
+      for (var reste = total; reste > 0; reste -= par) res.push(Math.min(par, reste));
+    } else {
+      var n = Math.max(1, Math.floor(Number(cmd.nbPalettes) || 1)), base = Math.floor(total / n), extra = total % n;
+      for (var i = 0; i < n; i++) res.push(base + (i < extra ? 1 : 0));
+    }
+    return { total: total, palettes: res.length ? res : [total] };
+  }
+
+  function etiquettesHTML(cmd) {
+    var rp = repartitionPalettes(cmd), n = rp.palettes.length;
+    var ligne = function (nom, val, fort) { return val ? "<tr><td>" + echappe(nom) + "</td><td>" + (fort ? "<b>" : "") + echappe(val) + (fort ? "</b>" : "") + "</td></tr>" : ""; };
+    var pages = rp.palettes.map(function (q, i) {
+      return "<section class=\"et\">" +
+        "<header class=\"et-tete\"><img src=\"" + LOGO_SRC + "\" alt=\"Full Pack Services\"><div class=\"et-pal\"><small>Palette</small><strong>" + (i + 1) + " / " + n + "</strong><span>" + echappe(grouper(q)) + " coffret" + (q > 1 ? "s" : "") + "</span></div></header>" +
+        "<div class=\"et-dest\"><small>Livraison chez</small><div class=\"et-nom\">" + echappe(cmd.client || "Client à renseigner") + "</div>" +
+        "<div class=\"et-adr\">" + echappe(cmd.adresseLivraison || "") + "</div>" + (cmd.contactLivraison ? "<div class=\"et-contact\">Contact : " + echappe(cmd.contactLivraison) + "</div>" : "") + "</div>" +
+        "<div class=\"et-projet\"><small>Le projet</small><table>" +
+          ligne("Commande", cmd.numero, true) + ligne("Code client", cmd.codeClient) + ligne("Produit", cmd.produit, true) + ligne("Famille", cmd.famille) +
+          ligne("Sur cette palette", grouper(q) + " coffret" + (q > 1 ? "s" : ""), true) + ligne("Total livré", grouper(rp.total) + " coffrets") + ligne("Livraison", echeanceTexte(cmd.echeance)) + "</table></div>" +
+        (cmd.mentionLivraison ? "<div class=\"et-mention\">" + echappe(cmd.mentionLivraison) + "</div>" : "") +
+        "<footer class=\"et-pied\"><span>Full Pack Services · 10 allée de la Côte des Blancs, 51200 Épernay</span><span>" + echappe(cmd.numero) + " · " + (i + 1) + "/" + n + "</span></footer></section>";
+    }).join("");
+    return "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Étiquettes de palette " + echappe(cmd.numero) + "</title><style>" + CSS_ETIQUETTE + "</style></head><body>" + pages + "</body></html>";
   }
 
   function bonCommandeHTML(bc) {
@@ -1605,7 +1650,7 @@
     var p1 = "<section class=\"pc\">" + entete("Feuille de prise de commande", 1) +
       "<h2>Client</h2><div class=\"l l3\">" + champ("Société", c ? c.client : "") + champ("Code client", c ? c.codeClient : "") + champ("Date de la demande", c ? "" : "") + "</div>" +
       "<div class=\"l l3\">" + champ("Contact", "") + champ("Téléphone", "") + champ("E-mail", "") + "</div>" +
-      "<div class=\"l l2\">" + champ("Adresse de livraison", "") + champ("Adresse de facturation (si différente)", "") + "</div>" +
+      "<div class=\"l l2\">" + champ("Adresse de livraison", c ? c.adresseLivraison : "") + champ("Adresse de facturation (si différente)", "") + "</div>" +
       "<div class=\"l l4\">" + champ("Produit ou cuvée", c ? c.produit : "") + champ("Quantité", c ? grouper(qteCommandee(c)) : "") + champ("Livraison souhaitée", c ? echeanceTexte(c.echeance) : "") + champ("Budget indicatif", "") + "</div>" +
       "<div class=\"cbs c3\">" + coche("Nouvelle commande", false) + coche("Réassort, visuel déjà fait", false) + coche("Même visuel, nouvelle quantité", false) + "</div>" +
       "<h2>Gamme</h2>" + liste(GRILLE.gammes, 3, c && gammeCoche >= 0 ? [GRILLE.gammes[gammeCoche]] : null) +
@@ -1677,7 +1722,8 @@
   }
 
   function feuillesHTML(cmd) {
-    var pages = ordresFabrication(cmd).map(function (of) { return feuilleOF(cmd, of); }).join("");
+    var bois = besoinBois(cmd);
+    var pages = ordresFabrication(cmd).map(function (of) { return feuilleOF(cmd, of, bois); }).join("");
     return "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
       "<title>Feuilles de production " + echappe(cmd.numero) + "</title><style>" + CSS_FEUILLES + "</style></head><body>" + pages + "</body></html>";
   }
@@ -2979,6 +3025,7 @@
         selecteurFamille("n-famille", n.famille, function (ev) { n.famille = ev.target.value; })),
       champNouvelle("finition", "Finition", { liste: "liste-finitions", indice: "Teinte + vernis" }),
       h("label", { class: "champ", for: "n-marquage" }, "Marquage", selecteur("n-marquage", MARQUAGES, n.marquage, function (ev) { n.marquage = ev.target.value; })),
+      champNouvelle("adresseLivraison", "Adresse de livraison", { multiligne: true, large: true, indice: "Nom du site, rue, code postal, ville" }),
       champNouvelle("notes", "Contraintes et remarques", { multiligne: true, large: true })));
     carte.appendChild(optionsClassiques(function () { return n.options; }, function (v) { n.options = v; rendre(); }, false));
     carte.appendChild(listeSuggestions("liste-clients", clientsConnus()));
@@ -3003,6 +3050,7 @@
       champNouvelle("echeance", "Livraison souhaitée", { type: "date" })));
     carte.appendChild(h("h3", { style: { margin: "18px 0 8px" } }, "Repères"));
     carte.appendChild(h("div", { class: "grille" },
+      champNouvelle("adresseLivraison", "Adresse de livraison", { multiligne: true, large: true, indice: "Nom du site, rue, code postal, ville" }),
       h("label", { class: "champ", for: "n-essence" }, "Essence principale", selecteur("n-essence", ESSENCES.map(function (e) { return [e, e]; }), n.essence, function (ev) { n.essence = ev.target.value; })),
       h("label", { class: "champ", for: "n-famille" }, h("span", null, "Famille la plus proche (facultatif)"), selecteurFamille("n-famille", n.famille, function (ev) { n.famille = ev.target.value; })),
       h("div", { class: "champ large" }, h("span", null, "Dimensions extérieures connues (mm), facultatif : longueur × largeur × hauteur, épaisseur"),
@@ -3122,7 +3170,7 @@
       numero: numero, codeClient: String(n.codeClient || "").trim(), client: String(n.client).trim(), produit: String(n.produit).trim(), quantite: qte,
       echeance: n.echeance || "", typologie: n.typologie || "standard", famille: String(n.famille || "").trim(),
       essence: n.essence || "Chêne", finition: String(n.finition || "").trim(), marquage: n.marquage || "aucun",
-      notes: String(n.notes || "").trim(), coffret: coffret, pieces: pieces,
+      notes: String(n.notes || "").trim(), adresseLivraison: String(n.adresseLivraison || "").trim(), coffret: coffret, pieces: pieces,
       mode: sm ? "surmesure" : "classique", cahier: sm ? cahierPropre(n.cahier) : {}, options: sm ? [] : (n.options || []),
       etape: 2, historique: { "1": maintenant() }, prixUnitaireHT: "", coutMatiereEstime: "",
       prototypeRequis: true, controles: {}, creeLe: maintenant()
@@ -3215,7 +3263,8 @@
       champCommande(cmd, "client", "Client", { requis: true, desactive: verrou, direct: true }),
       champCommande(cmd, "produit", "Produit ou cuvée", { requis: true, desactive: verrou, direct: true }),
       champCommande(cmd, "quantite", "Quantité commandée", { requis: true, type: "number", desactive: verrou, direct: true }),
-      champCommande(cmd, "echeance", "Livraison souhaitée", { type: "date", desactive: verrou })));
+      champCommande(cmd, "echeance", "Livraison souhaitée", { type: "date", desactive: verrou }),
+      champCommande(cmd, "adresseLivraison", "Adresse de livraison", { multiligne: true, large: true, desactive: !peutEcrire })));
     p.appendChild(bandeauModeFiche(cmd, verrou));
     if (modeDe(cmd) === "surmesure") formSurMesureFiche(p, cmd, verrou);
     else {
@@ -3908,14 +3957,34 @@
       tuile(grouper(qteCommandee(cmd)), "Coffrets commandés"),
       tuile(produits === null ? "—" : grouper(produits), derniere ? "Sortis de « " + derniere.op.nom + " »" : "Aucune opération sur le coffret monté"),
       tuile(grouper(rebuts(cmd)), "Rebutés au contrôle")));
-    if (TELECHARGEMENT) p.appendChild(h("div", { class: "actions", style: { marginBottom: "14px" } },
-      bouton("Bon de livraison A4", function () { telechargerDocument("bon-livraison-" + cmd.numero + ".html", bonLivraisonHTML(cmd), "Bon de livraison enregistré : ouvrez le fichier et imprimez-le en A4."); }, { classe: "petit", ecriture: false, id: "bl-" + cmd.id })));
+    p.appendChild(blocExpedition(cmd));
     if (cmd.livreeLe) { p.appendChild(h("p", null, pastille("ok", "Livrée le " + jourDe(cmd.livreeLe) + " — " + grouper(Number(cmd.quantiteLivree) || 0) + " coffrets"))); return; }
     var cle = cmd.id + ":quantiteLivree";
     if (etat.brouillons[cle] === undefined) etat.brouillons[cle] = String(qteCommandee(cmd));
     p.appendChild(h("label", { class: "champ", for: "livree-" + cmd.id, style: { maxWidth: "260px" } }, "Coffrets livrés",
       h("input", { type: "number", id: "livree-" + cmd.id, min: "0", class: "nombre", inputmode: "numeric", disabled: !actif || !peutEcrire, value: etat.brouillons[cle],
         oninput: function (ev) { etat.brouillons[cle] = ev.target.value; } })));
+  }
+
+  // Expédition : adresse, palettes, étiquettes A5. Le bon de livraison reste dans EBP.
+  function blocExpedition(cmd) {
+    var rp = repartitionPalettes(cmd);
+    var bloc = h("div", { class: "carte carte-corps", id: "expedition", style: { marginBottom: "16px" } },
+      h("h3", { style: { marginBottom: "4px" } }, "Expédition"),
+      h("p", { class: "aide", style: { marginBottom: "12px" } }, "Le bon de livraison se fait dans EBP. Ici, l'adresse et les palettes servent aux étiquettes A5 à coller sur les palettes filmées."),
+      h("div", { class: "grille" },
+        champCommande(cmd, "adresseLivraison", "Adresse de livraison", { multiligne: true, large: true, desactive: !peutEcrire, id: "adresse-livraison", indice: "Nom du site\n10 rue…\n51200 Épernay" }),
+        champCommande(cmd, "contactLivraison", "Contact à la livraison", { desactive: !peutEcrire, id: "contact-livraison", indice: "Nom, téléphone" }),
+        champCommande(cmd, "nbPalettes", "Nombre de palettes", { type: "number", desactive: !peutEcrire || Number(cmd.coffretsParPalette) > 0, id: "nb-palettes", aide: Number(cmd.coffretsParPalette) > 0 ? "Calculé d'après les coffrets par palette." : "Coffrets répartis à parts égales." }),
+        champCommande(cmd, "coffretsParPalette", "Coffrets par palette (facultatif)", { type: "number", desactive: !peutEcrire, id: "coffrets-palette", aide: "Si renseigné, la dernière palette prend le reste." }),
+        champCommande(cmd, "mentionLivraison", "Mention sur l'étiquette (facultatif)", { desactive: !peutEcrire, id: "mention-livraison", indice: "Fragile, ne pas gerber" })),
+      h("p", { class: "aide", id: "repartition-palettes", style: { margin: "10px 0 0" } }, rp.palettes.length + " palette" + (rp.palettes.length > 1 ? "s" : "") + " : " + rp.palettes.map(function (q) { return grouper(q); }).join(" + ") + " = " + grouper(rp.total) + " coffrets."));
+    if (TELECHARGEMENT) bloc.appendChild(h("div", { class: "actions", style: { marginTop: "12px" } },
+      bouton("Étiquettes de palette A5 (" + rp.palettes.length + ")", function () {
+        if (!String(cmd.adresseLivraison || "").trim()) { signaler("Renseignez l'adresse de livraison : elle figure sur l'étiquette.", true); return; }
+        telechargerDocument("etiquettes-palettes-" + cmd.numero + ".html", etiquettesHTML(cmd), "Étiquettes enregistrées : ouvrez le fichier et imprimez-les en A5.");
+      }, { classe: "principal", ecriture: false, id: "etiquettes-" + cmd.id })));
+    return bloc;
   }
 
   // --- Étape 9 ---------------------------------------------------------
@@ -5788,10 +5857,53 @@
     })).then(function () { signaler(manque.length + " types de coupe ajoutés"); planifierRendu(); }).catch(function () { /* déjà signalé */ });
   }
 
+  // ---- Débit d'une plaque ou d'une planche, par rangées.
+  // Les pièces se rangent dans l'ordre de largeur décroissante : chaque rangée prend la largeur de sa première
+  // pièce et se remplit sur la longueur (fil dans le sens de la longueur). Une pièce plus étroite se loge d'abord
+  // dans la place restée libre en bout d'une rangée existante (une chute), à raison de plusieurs pièces côte à
+  // côte si la rangée est assez large, avant d'ouvrir une nouvelle rangée sur une plaque déjà entamée (la place
+  // restée libre à côté des grandes pièces : aussi une chute), puis une nouvelle plaque.
+  // types : [{code, a (longueur de débit), b (largeur de débit), q}] ; Lu × Wu : plaque utile, retrait déduit.
+  function planDebit(types, Lu, Wu) {
+    var ordre = types.slice().sort(function (x, y) { return y.b - x.b || y.a - x.a; });
+    var plaques = [], par = {}, aireTotale = 0;
+    types.forEach(function (ty) { par[ty.code] = { total: ty.q, propres: 0, chutes: {} }; aireTotale += ty.a * ty.b * ty.q; });
+    for (var i = 0; i < ordre.length; i++) {
+      var ty = ordre[i];
+      if (!(ty.a > 0 && ty.b > 0) || ty.a > Lu || ty.b > Wu) return null;
+      var reste = ty.q, k, cols, n;
+      for (var pi = 0; pi < plaques.length && reste > 0; pi++) {
+        var rangs = plaques[pi].rangs;
+        for (var ri = 0; ri < rangs.length && reste > 0; ri++) {
+          var r = rangs[ri];
+          if (r.h < ty.b || r.reste < ty.a) continue;
+          k = Math.max(1, Math.floor(r.h / ty.b));
+          cols = Math.min(Math.floor(r.reste / ty.a), Math.ceil(reste / k));
+          n = Math.min(reste, cols * k);
+          r.reste -= cols * ty.a; reste -= n;
+          if (r.proprio === ty.code) par[ty.code].propres += n; else par[ty.code].chutes[r.proprio] = (par[ty.code].chutes[r.proprio] || 0) + n;
+        }
+      }
+      while (reste > 0) {
+        var pl = null;
+        for (var j = 0; j < plaques.length; j++) if (plaques[j].largeurUtilisee + ty.b <= Wu) { pl = plaques[j]; break; }
+        if (!pl) { pl = { largeurUtilisee: 0, rangs: [] }; plaques.push(pl); }
+        var rang = { h: ty.b, reste: Lu, proprio: ty.code };
+        if (pl.maitre === undefined) pl.maitre = ty.code;
+        pl.largeurUtilisee += ty.b; pl.rangs.push(rang);
+        cols = Math.min(Math.floor(Lu / ty.a), reste);
+        rang.reste -= cols * ty.a; reste -= cols;
+        // Sur une plaque ouverte pour une autre pièce, c'est de la chute de cette pièce.
+        if (pl.maitre === ty.code) par[ty.code].propres += cols; else par[ty.code].chutes[pl.maitre] = (par[ty.code].chutes[pl.maitre] || 0) + cols;
+      }
+    }
+    return { plaques: plaques.length, par: par, utilisation: plaques.length ? aireTotale / (plaques.length * Lu * Wu) : 0 };
+  }
+
   // ---- Besoin en bois d'une commande : plaques ou planches à prévoir, pertes de coupe comprises.
   // Pour chaque essence et épaisseur : dimensions de débit = pièce finie + surcotes du type de coupe ;
-  // la plaque utile = plaque − retraits du type de coupe ; les pièces se rangent en grille, fil dans le sens
-  // de la longueur. Estimation prudente, pas un calepinage.
+  // plaque utile = plaque − retraits du type de coupe ; on garde le format qui demande le moins de plaques.
+  // Estimation prudente, pas un calepinage : mais les chutes des grandes pièces servent aux petites.
   function besoinBois(cmd) {
     var lancee = lanceeDe(cmd) + protoQte(cmd);
     var groupes = {};
@@ -5819,22 +5931,30 @@
       }
       var meilleur = null;
       exact.forEach(function (s) {
-        var Lu = Number(s.longueur) - g.retraitL, Wu = Number(s.largeur) - g.retraitl, part = 0, ok = true;
-        g.types.forEach(function (ty) {
-          var par = Math.floor(Lu / ty.a) * Math.floor(Wu / ty.b);
-          if (par < 1) { ok = false; return; }
-          part += ty.q / par;
-        });
-        if (!ok) return;
-        var plaques = Math.ceil(part - 1e-9);
-        if (!meilleur || plaques < meilleur.plaques || (plaques === meilleur.plaques && Number(s.longueur) * Number(s.largeur) < Number(meilleur.article.longueur) * Number(meilleur.article.largeur))) meilleur = { article: s, plaques: plaques };
+        var plan = planDebit(g.types, Number(s.longueur) - g.retraitL, Number(s.largeur) - g.retraitl);
+        if (!plan) return;
+        if (!meilleur || plan.plaques < meilleur.plan.plaques || (plan.plaques === meilleur.plan.plaques && Number(s.longueur) * Number(s.largeur) < Number(meilleur.article.longueur) * Number(meilleur.article.largeur))) meilleur = { article: s, plan: plan };
       });
       var surplus = meilleur && Number(meilleur.article.epaisseur) > g.epaisseur + 0.01;
       var enStock = meilleur && meilleur.article.quantite !== "" && meilleur.article.quantite !== undefined ? Number(meilleur.article.quantite) || 0 : null;
-      return { essence: g.essence, epaisseur: g.epaisseur, pieces: g.types.map(function (x) { return x.code; }).join(", "), article: meilleur ? meilleur.article : null, plaques: meilleur ? meilleur.plaques : null,
-        surepaisseur: surplus, enStock: enStock, manque: meilleur && enStock !== null ? Math.max(0, meilleur.plaques - enStock) : null, retrait: [g.retraitL, g.retraitl] };
+      var plaques = meilleur ? meilleur.plan.plaques : null;
+      return { essence: g.essence, epaisseur: g.epaisseur, pieces: g.types.map(function (x) { return x.code; }).join(", "), article: meilleur ? meilleur.article : null, plaques: plaques,
+        plan: meilleur ? meilleur.plan : null, surepaisseur: surplus, enStock: enStock, manque: meilleur && enStock !== null ? Math.max(0, plaques - enStock) : null, retrait: [g.retraitL, g.retraitl] };
     });
     return { lignes: lignes, sansCoupe: sansCoupe };
+  }
+
+  // Ce que la feuille d'une pièce doit dire du débit : où elle est coupée, et les chutes qu'elle donne ou reçoit.
+  function debitDePiece(bois, code) {
+    for (var i = 0; i < bois.lignes.length; i++) {
+      var l = bois.lignes[i];
+      if (!l.plan || !l.plan.par[code]) continue;
+      var me = l.plan.par[code], donne = [];
+      Object.keys(l.plan.par).forEach(function (autre) { if (l.plan.par[autre].chutes[code]) donne.push({ pour: autre, n: l.plan.par[autre].chutes[code] }); });
+      var recu = Object.keys(me.chutes).map(function (de) { return { de: de, n: me.chutes[de] }; });
+      return { format: l.article.nom + (l.surepaisseur ? " (plus épais : à raboter)" : ""), unite: l.article.unite || "plaque", total: me.total, propres: me.propres, recu: recu, donne: donne, plaques: l.plaques };
+    }
+    return null;
   }
 
   function carteBesoinBois(cmd) {
@@ -5851,7 +5971,18 @@
           h("td", { class: "nb" }, l.enStock === null ? (l.article ? "à compter" : "—") : grouper(l.enStock)),
           h("td", { class: "nb" }, l.manque === null ? "—" : l.manque ? pastille("alerte", "− " + grouper(l.manque)) : pastille("ok", "0")));
       })))));
-    carte.appendChild(h("p", { class: "aide", style: { marginTop: "8px" } }, "Pièces finies + surcotes du type de coupe, dans une plaque diminuée de son retrait (" + (b.lignes[0].retrait[0] || 0) + " × " + (b.lignes[0].retrait[1] || 0) + " mm pour le premier bois), prototype compris. Le coût matière se calcule sur les plaques achetées, nombre entier."
+    var reemplois = [];
+    b.lignes.forEach(function (l) {
+      if (!l.plan) return;
+      Object.keys(l.plan.par).forEach(function (code) {
+        var m = l.plan.par[code], nb = 0, de = [];
+        Object.keys(m.chutes).forEach(function (o) { nb += m.chutes[o]; de.push(o); });
+        if (nb) reemplois.push(h("li", { dataset: { chutes: code } }, h("strong", null, code), " : " + grouper(nb) + " pièce" + (nb > 1 ? "s" : "") + " sur " + grouper(m.total) + " coupée" + (nb > 1 ? "s" : "") + " dans les chutes des " + de.join(", ") + " (" + l.essence + " " + mm(l.epaisseur) + " mm)."));
+      });
+    });
+    if (reemplois.length) carte.appendChild(h("div", { id: "chutes-reemployees", style: { marginTop: "10px" } }, h("h4", { style: { margin: "0 0 4px" } }, "Chutes réutilisées"), h("ul", { class: "liste-revoir" }, reemplois),
+      h("p", { class: "aide" }, "Utilisation de la matière : " + b.lignes.filter(function (l) { return l.plan; }).map(function (l) { return l.essence + " " + mm(l.epaisseur) + " mm " + Math.round(l.plan.utilisation * 100) + " %"; }).join(" · ") + ". L'OF de chaque pièce l'indique à l'atelier.")));
+    carte.appendChild(h("p", { class: "aide", style: { marginTop: "8px" } }, "Pièces finies + surcotes du type de coupe, dans une plaque diminuée de son retrait (" + (b.lignes[0].retrait[0] || 0) + " × " + (b.lignes[0].retrait[1] || 0) + " mm pour le premier bois), prototype compris, chutes réemployées. Le coût matière se calcule sur les plaques achetées, nombre entier."
       + (b.sansCoupe ? " " + b.sansCoupe + " pièce" + (b.sansCoupe > 1 ? "s" : "") + " sans type de coupe : aucune perte comptée pour " + (b.sansCoupe > 1 ? "elles" : "elle") + "." : "")));
     return carte;
   }

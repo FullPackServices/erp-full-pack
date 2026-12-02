@@ -193,8 +193,8 @@ totale qui crée les entrées de stock, bon A4 sans prix. Maintenance : journal
 d'interventions par machine (collection `interventions`, panne ou entretien),
 machine « en maintenance » pendant une intervention ouverte, entretien préventif
 tous les N jours, alertes au tableau de bord. Documents A4 (capacité
-`downloads`) : devis client à l'étape 2, bon de livraison à l'étape 8, bon de
-commande. Qualité : cause principale de chaque rebut, graphique « Rebut par
+`downloads`) : devis client à l'étape 2, bon de commande fournisseur, étiquettes
+de palette A5 à l'étape 8 (le bon de livraison reste dans EBP). Qualité : cause principale de chaque rebut, graphique « Rebut par
 cause » dans Indicateurs. Pas encore faits : absences et capacité variable,
 sous-traitance dans le planning, notifications, accès par rôle.
 
@@ -225,6 +225,18 @@ pour les 14 types fournis). Besoin en bois d'une commande (chiffrage) : pièces
 finies + surcotes, rangées en grille dans la plaque diminuée de son retrait, fil
 dans le sens de la longueur, prototype compris : nombre entier de plaques ou
 planches, comparé au stock. Estimation, pas un calepinage.
+
+Débit et chutes : le besoin en bois range les pièces par rangées (largeur
+décroissante) dans la plaque diminuée de son retrait ; une pièce plus étroite se loge
+d'abord dans la place libre en bout de rangée ou à côté des grandes pièces (une chute)
+avant d'ouvrir une nouvelle plaque. Le chiffrage liste les chutes réutilisées et le
+taux d'utilisation ; la feuille de production de chaque pièce dit où elle est coupée,
+« dans les chutes des DES », et « Garder les chutes » pour la pièce qui les donne.
+
+Expédition (étape 8) : `adresseLivraison` (saisie dès l'étape 1), `contactLivraison`,
+`nbPalettes` ou `coffretsParPalette` (la dernière palette prend le reste),
+`mentionLivraison`. Une étiquette A5 par palette : destinataire, adresse, commande,
+produit, coffrets sur la palette. Sans prix.
 
 Deux types de commande, choisis dès la première étape (`mode` sur la commande :
 `classique` ou `surmesure`, absent = classique). Même parcours en 10 étapes, même
