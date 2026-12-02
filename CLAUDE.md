@@ -61,7 +61,8 @@ Six modules sur une base de données centralisée :
   gâche incluse, jamais sur la consommation théorique.
 - Les quantités lancées valent la quantité commandée majorée de 5 %.
 - Temps prévu d'une opération = temps de réglage (5 min par défaut, compté
-  une seule fois par ordre de fabrication) + temps unitaire × quantité lancée.
+  une seule fois par opération et par commande) + temps unitaire × quantité lancée
+  (par coffret ou par pièce selon la portée de l'opération).
   Une personne par poste. Référentiel : les 36 opérations de data/operations.csv.
 - La gamme est saisie, jamais déduite : l'enchaînement des opérations et le
   centre de travail sont renseignés à la main sur le modèle produit, puis
@@ -203,6 +204,27 @@ commande) ou pré-remplie (étape 1). Elle reprend toute la grille tarifaire 202
 finitions, marquages, frais techniques) sans aucun prix, la grille n'étant pas
 officielle. Les listes du prototype suivent la grille : typologies « caisse
 clouée » et « coffret à charnières », marquage « découpe laser » ajouté.
+
+Portée des opérations : chaque opération porte `portee` = `piece` (le temps se
+compte pour chaque pièce faite : quantité lancée × pièces par coffret) ou `coffret`
+(une fois par coffret assemblé : collages, poses, conditionnement). Elle se règle
+dans Réglages → Opérations (proposée d'après la liste des opérations de coffret
+tant qu'elle n'est pas confirmée) ; la nomenclature n'offre sur une pièce que les
+opérations par pièce, et sur « Coffret assemblé » que celles du coffret. Le temps
+de réglage est compté UNE SEULE FOIS par opération et par commande (sur sa première
+ligne), même si elle se fait sur plusieurs pièces. Prototype : `prototypeRequis`
+(vrai par défaut) et `prototypeQte` (1 par défaut) ; sa gamme complète (réglages
+compris) s'ajoute au coût de main-d'œuvre du chiffrage et à la charge du planning
+tant qu'il n'est pas validé ; temps réel saisi à l'étape 3 (`prototypeMinReel`).
+
+Bois : les articles de bois vivent dans Stocks (`bois: true`, essence, épaisseur,
+largeur, longueur, famille de débit panneau ou planche, code article EBP), sans
+prix (EBP, lot 5). Une quantité vide = « à compter » : ni rupture ni alerte. Types
+de coupe : surcotes de débit et retrait de plaque (40 mm en longueur et en largeur
+pour les 14 types fournis). Besoin en bois d'une commande (chiffrage) : pièces
+finies + surcotes, rangées en grille dans la plaque diminuée de son retrait, fil
+dans le sens de la longueur, prototype compris : nombre entier de plaques ou
+planches, comparé au stock. Estimation, pas un calepinage.
 
 Deux types de commande, choisis dès la première étape (`mode` sur la commande :
 `classique` ou `surmesure`, absent = classique). Même parcours en 10 étapes, même

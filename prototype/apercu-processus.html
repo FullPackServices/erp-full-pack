@@ -977,13 +977,6 @@
   // temps prévu = réglage + unitaire × pièces × passages.
   // Le réglage est compté une seule fois par opération et par ordre de
   // fabrication (ici : par pièce), jamais par pièce produite ni par passage.
-  function tempsOp(op, pieces, passages) {
-    var u = versEchelle(op.tempsUnitaireMin, 2);
-    var r = versEchelle(op.tempsReglageMin, 2);
-    if (u === null || r === null) return null;
-    return r + u * pieces * passages;
-  }
-
   // Coût de main-d'œuvre en centimes : minutes_c × taux_c / 6000.
   function coutMO(minutesC, tauxC) {
     if (tauxC === null) return null;
@@ -1069,11 +1062,11 @@
 
   // Essences de bois, dans l'ordre de la liste de l'équipe. Chaque essence a
   // sa couleur : elle colore les barres du planning et les croquis.
-  var ESSENCES = ["Chêne", "Pin Radiata", "Peuplier Massif", "CP Peuplier", "Frêne", "Céplin", "Peuplier Massif + CP", "MDF", "Pin Radiata + CP PEUPLIER"];
+  var ESSENCES = ["Chêne", "Pin Radiata", "Peuplier Massif", "CP Peuplier", "Frêne", "Céplin", "Peuplier Massif + CP", "MDF", "Pin Radiata + CP PEUPLIER", "Paulownia"];
   var COULEURS_ESSENCE = {
     "chene": "#ecddb1", "pin radiata": "#d7e6dd", "peuplier massif": "#f7d9d5", "cp peuplier": "#cbe3f7",
     "frene": "#eeeeec", "ceplin": "#f4d8e4", "peuplier massif + cp": "#f3ddcb", "mdf": "#e9e4dc",
-    "pin radiata + cp peuplier": "#e4dbf4"
+    "pin radiata + cp peuplier": "#e4dbf4", "paulownia": "#e7e2c9"
   };
   // Matières des pièces : les essences, plus les matières non ligneuses.
   var MATIERES = ESSENCES.concat(["Mousse", "Métal", "Carton"]);
@@ -1123,7 +1116,7 @@
     centres: [], operateurs: [], typesCoupe: [], parametres: {},
     commandes: [], cmdParId: {},
     pointages: [],
-    stocks: [], mouvementsStock: [], stockNouveau: {}, achatEnCours: {}, receptions: {}, maint: { type: "panne", note: "" }, stockOuvert: false, stockMouv: null, stockMouvSaisie: {}, stockFiltre: "tous", stockRecherche: "",
+    stocks: [], mouvementsStock: [], stockNouveau: {}, achatEnCours: {}, receptions: {}, maint: { type: "panne", note: "" }, stockOuvert: false, stockDetail: null, stockMouv: null, stockMouvSaisie: {}, stockFiltre: "tous", stockRecherche: "",
     brouillons: {}, engages: {},
     piecesLocales: {},
     selPiece: {},
@@ -1345,23 +1338,54 @@
   }
 
   // Le travail d'une commande : une ligne par pièce et par opération.
-  function lignesTravail(cmd) {
-    var lancee = lanceeDe(cmd);
+  // Portée d'une opération : « piece » (le temps se compte pour chaque pièce faite) ou « coffret »
+  // (une fois par coffret assemblé : assemblage, collage, conditionnement…). Tant que le gérant ne l'a
+  // pas confirmée dans Réglages, elle est proposée d'après la catégorie.
+  var PORTEE_COFFRET_PROPOSEE = ["assemblage-queue-droite", "ceintureuse", "clouage-fond", "collage-calage-liege", "collage-calage-mousse", "collage-chene", "collage-cube", "collage-manuelle", "percage-pose-charniere", "pose-fermoir", "tirette-recouvrante"];
+  function porteeOp(op) {
+    if (op.portee === "coffret" || op.portee === "piece") return op.portee;
+    if (PORTEE_COFFRET_PROPOSEE.indexOf(op.id) !== -1 || op.categorie === "CONDITIONNEMENT") return "coffret";
+    return "piece";
+  }
+
+  // Prototype : un coffret en général, fabriqué avant la série. Il ne compte pas dans la quantité lancée.
+  function protoQte(cmd) {
+    if (cmd.prototypeRequis === false) return 0;
+    var q = cmd.prototypeQte === undefined || cmd.prototypeQte === "" || cmd.prototypeQte === null ? 1 : Math.floor(Number(cmd.prototypeQte));
+    return q > 0 ? q : 0;
+  }
+
+  // Le travail d'une commande : une ligne par pièce et par opération.
+  //   quantité de la ligne = quantité lancée × (1 si l'opération porte sur le coffret, sinon pièces par coffret)
+  //   temps prévu de la ligne = réglage (une seule fois par opération et par commande, sur sa 1re ligne)
+  //                             + temps unitaire × quantité × passages
+  // Avec `proto`, la même gamme pour la quantité de prototype.
+  function lignesTravail(cmd, proto) {
+    var base = proto ? protoQte(cmd) : lanceeDe(cmd);
     var res = [];
+    if (!base) return res;
     piecesDe(cmd).forEach(function (p) {
       var parCoffret = p.genre === "coffret" ? 1 : Math.max(0, Math.floor(Number(p.qte)) || 0);
-      var quantite = lancee * parCoffret;
       (p.ops || []).forEach(function (o) {
         var op = etat.opParId[o.op];
         if (!op) return;
         var n = Math.max(1, Math.floor(Number(o.n)) || 1);
-        var prevu = tempsOp(op, quantite, n) || 0;
-        res.push({ piece: p, op: op, n: n, quantite: quantite, prevu: prevu, mo: prevu * (op.nbOperateurs || 1) });
+        var portee = porteeOp(op);
+        res.push({ piece: p, op: op, n: n, portee: portee, quantite: base * (portee === "coffret" ? 1 : parCoffret) });
       });
     });
     // L'ordre est celui de la gamme : pièces dans l'ordre de la nomenclature,
     // opérations dans l'ordre choisi. Le coffret monté reste en dernier.
-    return res.sort(function (a, b) { return (a.piece.genre === "coffret") - (b.piece.genre === "coffret"); });
+    res.sort(function (a, b) { return (a.piece.genre === "coffret") - (b.piece.genre === "coffret"); });
+    var vues = {};
+    res.forEach(function (l) {
+      var r = versEchelle(l.op.tempsReglageMin, 2) || 0, u = versEchelle(l.op.tempsUnitaireMin, 2) || 0;
+      l.reglage = vues[l.op.id] ? 0 : r;
+      vues[l.op.id] = true;
+      l.prevu = l.reglage + u * l.quantite * l.n;
+      l.mo = l.prevu * (l.op.nbOperateurs || 1);
+    });
+    return res;
   }
 
   function ordresFabrication(cmd) {
@@ -1696,25 +1720,38 @@
     var lignes = lignesTravail(cmd);
     var prevu = 0, prevuMO = 0;
     lignes.forEach(function (l) { prevu += l.prevu; prevuMO += l.mo; });
+    var prevuProto = 0, prevuMOProto = 0;
+    lignesTravail(cmd, true).forEach(function (l) { prevuProto += l.prevu; prevuMOProto += l.mo; });
     var taux = tauxC();
     var pu = versEchelle(valeur(cmd, "prixUnitaireHT"), 2);
     var qte = qteCommandee(cmd);
     var prix = pu === null ? null : pu * qte;
-    var mo = coutMO(prevuMO, taux);
+    var mo = coutMO(prevuMO + prevuMOProto, taux);
+    var moProto = coutMO(prevuMOProto, taux);
     var matiere = versEchelle(valeur(cmd, "coutMatiereEstime"), 2);
     var cout = mo === null ? null : mo + (matiere || 0);
     var marge = prix === null || cout === null ? null : prix - cout;
     return {
-      lancee: lanceeDe(cmd), lignes: lignes, prevu: prevu, prevuMO: prevuMO, taux: taux,
+      lancee: lanceeDe(cmd), lignes: lignes, prevu: prevu, prevuMO: prevuMO + prevuMOProto, taux: taux,
+      protoQte: protoQte(cmd), prevuProto: prevuProto, moProto: moProto,
       pu: pu, prix: prix, mo: mo, matiere: matiere, cout: cout, marge: marge,
       margePm: marge === null || !prix ? null : Math.round((marge * 1000) / prix)
     };
+  }
+
+  // Temps réel du prototype : celui saisi à l'étape 3, sinon le temps prévu une fois le prototype validé.
+  function protoReel(cmd, c) {
+    if (!protoQte(cmd)) return 0;
+    var saisi = versEchelle(String(cmd.prototypeMinReel === undefined || cmd.prototypeMinReel === null ? "" : cmd.prototypeMinReel).replace(",", "."), 2);
+    if (saisi !== null) return saisi;
+    return cmd.prototypeValideLe ? c.prevuProto : 0;
   }
 
   function bilan(cmd) {
     var c = chiffrage(cmd);
     var reel = 0;
     pointagesDe(cmd).forEach(function (p) { reel += dureePointage(p) || 0; });
+    reel += protoReel(cmd, c);
     var livree = Number(cmd.quantiteLivree) || qteCommandee(cmd);
     var prixFacture = c.pu === null ? null : c.pu * livree;
     var moReel = coutMO(reel, c.taux);
@@ -1770,6 +1807,13 @@
 
   function travailRestant(cmd) {
     var total = 0, parCentre = {};
+    if (cmd.etape <= 3 && !cmd.prototypeValideLe) {
+      lignesTravail(cmd, true).forEach(function (l) {
+        total += l.mo;
+        var centreP = l.op.centreTravail || "Non affecté";
+        parCentre[centreP] = (parCentre[centreP] || 0) + l.mo;
+      });
+    }
     lignesTravail(cmd).forEach(function (l) {
       var reste = l.mo;
       if (cmd.etape >= 5) {
@@ -3311,9 +3355,10 @@
   function tempsPiece(cmd, piece) {
     var lancee = lanceeDe(cmd);
     var q = (piece.genre === "coffret" ? 1 : Math.max(0, Math.floor(Number(piece.qte)) || 0)) * lancee;
+    var lignes = lignesTravail(cmd).filter(function (l) { return l.piece.id === piece.id; });
     var t = 0;
-    (piece.ops || []).forEach(function (o) { var op = etat.opParId[o.op]; if (op) t += tempsOp(op, q, Math.max(1, o.n || 1)) || 0; });
-    return { quantite: q, temps: t };
+    lignes.forEach(function (l) { t += l.prevu; });
+    return { quantite: q, temps: t, lignes: lignes };
   }
 
   function cartePiece(cmd, piece, choisi, verrou) {
@@ -3434,14 +3479,15 @@
         var op = etat.opParId[o.op];
         if (!op) return;
         var n = Math.max(1, o.n || 1);
-        var t = tempsOp(op, tp.quantite, n);
+        var ligneOp = tp.lignes.filter(function (l) { return l.op.id === op.id; })[0];
+        var t = ligneOp ? ligneOp.prevu : 0;
         var regler = function (delta) {
           var v = Math.max(1, Math.min(20, n + delta));
           if (v === n) return;
           maj(ops.map(function (x) { return x.op === o.op ? { op: x.op, n: v } : x; }), op.nom + " : " + v + " passage" + (v > 1 ? "s" : ""));
         };
         liste.appendChild(h("div", { class: "op-choisie" },
-          h("span", null, h("strong", null, op.nom), h("br"), h("span", { class: "aide" }, (op.centreTravail || "centre à renseigner") + " · " + formater(versEchelle(op.tempsUnitaireMin, 2), 2, 0) + " min/pièce")),
+          h("span", null, h("strong", null, op.nom), h("br"), h("span", { class: "aide" }, (op.centreTravail || "centre à renseigner") + " · " + formater(versEchelle(op.tempsUnitaireMin, 2), 2, 0) + " min " + (porteeOp(op) === "coffret" ? "par coffret" : "par pièce") + (ligneOp && ligneOp.reglage === 0 ? " · réglage déjà compté" : ""))),
           h("span", { class: "pas", role: "group", "aria-label": "Passages pour " + op.nom },
             bouton("−", function () { regler(-1); }, { aria: "Un passage de moins", disabled: verrou || n <= 1, id: "moins-" + piece.id + "-" + op.id }),
             h("span", { title: "Nombre de passages par pièce" }, "× " + n),
@@ -3453,15 +3499,17 @@
           bouton("✕", function () { maj(ops.filter(function (x) { return x.op !== o.op; }), op.nom + " retirée"); }, { classe: "discret petit", aria: "Retirer " + op.nom, disabled: verrou })));
       });
       bloc.appendChild(liste);
-      bloc.appendChild(h("p", { class: "aide" }, "× n : nombre de passages par pièce (une face poncée deux fois, deux côtés marqués…). Le réglage n'est compté qu'une fois."));
+      bloc.appendChild(h("p", { class: "aide" }, "× n : nombre de passages (une face poncée deux fois, deux côtés marqués…). Le réglage d'une opération n'est compté qu'une fois pour toute la commande."));
     } else {
       bloc.appendChild(h("p", { class: "aide" }, "Aucune opération : touchez celles à faire ci-dessous."));
     }
 
     if (!verrou) {
       var choix = h("div", null);
+      var portePiece = function (op) { return porteeOp(op) === (piece.genre === "coffret" ? "coffret" : "piece"); };
+      var horsPortee = etat.operations.filter(function (op) { return op.actif !== false && !portePiece(op) && !choisies[op.id]; });
       CATEGORIES.forEach(function (cat) {
-        var dansCat = etat.operations.filter(function (op) { return op.actif !== false && op.categorie === cat.code; });
+        var dansCat = etat.operations.filter(function (op) { return op.actif !== false && op.categorie === cat.code && portePiece(op); });
         if (!dansCat.length) return;
         choix.appendChild(h("div", { class: "cat-titre" }, h("span", { class: "rang" }, String(cat.n)), h("h4", null, cat.nom)));
         choix.appendChild(h("div", { class: "puces" }, dansCat.map(function (op) {
@@ -3471,7 +3519,7 @@
           }, { presse: pris, id: "op-" + piece.id + "-" + op.id });
         })));
       });
-      var sansCat = etat.operations.filter(function (op) { return op.actif !== false && !categorie(op.categorie); });
+      var sansCat = etat.operations.filter(function (op) { return op.actif !== false && !categorie(op.categorie) && portePiece(op); });
       if (sansCat.length) {
         choix.appendChild(h("div", { class: "cat-titre" }, h("h4", null, "Non classées")));
         choix.appendChild(h("div", { class: "puces" }, sansCat.map(function (op) {
@@ -3479,6 +3527,11 @@
           return bouton((pris ? "✓ " : "+ ") + op.nom, function () { maj(pris ? ops.filter(function (x) { return x.op !== op.id; }) : ops.concat([{ op: op.id, n: 1 }])); }, { presse: pris });
         })));
       }
+      choix.insertBefore(h("p", { class: "aide", style: { marginBottom: "6px" } }, piece.genre === "coffret" ? "Opérations qui se comptent une fois par coffret assemblé." : "Opérations qui se comptent pour chaque pièce faite. Celles qui portent sur le coffret entier se choisissent sur « Coffret assemblé »."), choix.firstChild);
+      if (horsPortee.length) choix.appendChild(h("details", { style: { marginTop: "10px" } }, h("summary", { style: { cursor: "pointer", fontSize: "13px", color: "var(--doux)" } }, "Autre portée (" + horsPortee.length + ") : déconseillé ici"),
+        h("div", { class: "puces", style: { marginTop: "6px" } }, horsPortee.map(function (op) {
+          return bouton("+ " + op.nom + " (" + (porteeOp(op) === "coffret" ? "coffret" : "pièce") + ")", function () { maj(ops.concat([{ op: op.id, n: 1 }]), op.nom + " ajoutée"); }, { classe: "discret", id: "op-" + piece.id + "-" + op.id });
+        }))));
       bloc.appendChild(h("details", { open: ops.length ? null : true }, h("summary", { style: { cursor: "pointer", fontWeight: "600", fontSize: "14px" } }, "Choisir les opérations"), choix));
 
       var autres = piecesDe(cmd).filter(function (x) { return x.id !== piece.id; });
@@ -3540,11 +3593,8 @@
       ofs.length ? h("div", { class: "defile" }, t) : h("p", { class: "aide" }, "Aucune opération choisie : ajoutez-en dans l'onglet ①.")));
 
     var surf = surfaces(cmd);
-    gauche.appendChild(h("div", { class: "carte carte-corps" }, h("h3", { style: { marginBottom: "8px" } }, "Bois à débiter"),
-      surf.length ? h("div", { class: "defile" }, h("table", null,
-        h("thead", null, h("tr", null, h("th", null, "Matière"), h("th", { class: "nb" }, "Surface"))),
-        h("tbody", null, surf.map(function (x) { return h("tr", null, h("td", null, x.cle), h("td", { class: "nb" }, formater(Math.round(x.m2 * 100), 2, 2) + FINE + "m²")); })))) : h("p", { class: "aide" }, "Aucune pièce en bois."),
-      h("p", { class: "aide", style: { marginTop: "8px" } }, "Consommation théorique, pièces finies × quantité lancée. Le coût matière se calcule sur les panneaux achetés, gâche incluse : ce calcul arrive avec le portage de CALCUL BOIS.")));
+    gauche.appendChild(carteBesoinBois(cmd));
+    if (surf.length) gauche.appendChild(h("p", { class: "aide" }, "Surface théorique : " + surf.map(function (x) { return x.cle + " " + formater(Math.round(x.m2 * 100), 2, 2) + FINE + "m²"; }).join(" · ") + "."));
 
     var droite = h("div", { class: "carte carte-corps resume colonne-3d", style: { background: "var(--encadre)" } });
     droite.appendChild(h("h3", { style: { marginBottom: "12px" } }, "Chiffrage"));
@@ -3552,8 +3602,13 @@
       h("dt", null, "Quantité commandée"), h("dd", null, grouper(qteCommandee(cmd))),
       h("dt", null, "Quantité lancée (+5 %)"), h("dd", null, grouper(c.lancee)),
       h("dt", null, "Opérations"), h("dd", null, String(c.lignes.length)),
-      h("dt", null, "Temps prévu"), h("dd", null, duree(c.prevu)),
-      h("dt", null, "Main-d'œuvre à " + euros(c.taux) + "/h"), h("dd", null, euros(c.mo))));
+      h("dt", null, "Temps prévu de la série"), h("dd", null, duree(c.prevu)),
+      h("dt", null, "Prototype"), h("dd", { id: "chiffrage-proto" }, c.protoQte ? grouper(c.protoQte) + " coffret" + (c.protoQte > 1 ? "s" : "") + " · " + duree(c.prevuProto) : "Non prévu"),
+      h("dt", null, "Main-d'œuvre à " + euros(c.taux) + "/h (prototype compris)"), h("dd", null, euros(c.mo))));
+    droite.appendChild(h("div", { class: "grille", style: { marginTop: "12px", gridTemplateColumns: "minmax(0, 1fr)" } },
+      h("label", { class: "case", for: "chiffrage-proto-requis" }, h("input", { type: "checkbox", id: "chiffrage-proto-requis", checked: cmd.prototypeRequis !== false, disabled: verrou || !peutEcrire,
+        onchange: function (ev) { ecrire("commandes/" + cmd.id, { prototypeRequis: ev.target.checked }, "Prototype " + (ev.target.checked ? "prévu" : "non prévu")); } }), " Un prototype est fabriqué avant la série"),
+      cmd.prototypeRequis !== false ? champCommande(cmd, "prototypeQte", "Coffrets de prototype", { type: "number", desactive: verrou, id: "proto-qte", aide: "1 en général. Sa gamme complète est comptée, réglages compris." }) : null));
     droite.appendChild(propositionTemps(cmd, c));
     if (TELECHARGEMENT) droite.appendChild(h("div", { class: "actions", style: { marginTop: "14px" } },
       bouton("Devis client A4", function () {
@@ -3597,6 +3652,8 @@
         h("input", { type: "checkbox", id: "proto-" + cmd.id, checked: requis, disabled: !actif || !peutEcrire, style: { width: "18px", height: "18px", accentColor: "var(--orange)" },
           onchange: function (ev) { ecrire("commandes/" + cmd.id, { prototypeRequis: ev.target.checked }, "Enregistré"); } }),
         "Commande nouvelle en atelier : prototype nécessaire"),
+      requis ? (function () { var cp = chiffrage(cmd); return h("p", { class: "aide", id: "resume-proto", style: { margin: "4px 0" } }, "Prototype de " + grouper(cp.protoQte) + " coffret" + (cp.protoQte > 1 ? "s" : "") + " : " + duree(cp.prevuProto) + " prévues (réglages compris), " + euros(cp.moProto) + " de main-d'œuvre. Inclus dans le chiffrage et dans la charge du planning tant qu'il n'est pas validé."); })() : null,
+      requis ? champCommande(cmd, "prototypeMinReel", "Temps réel du prototype (minutes)", { decimal: true, desactive: !actif, id: "proto-reel", aide: "Facultatif. Sinon le temps prévu est retenu une fois le prototype validé." }) : null,
       !requis ? pastille("neutre", "Pas de prototype : produit déjà fabriqué") : cmd.prototypeValideLe ? pastille("ok", "Validé le " + jourDe(cmd.prototypeValideLe)) : pastille("attente", "À réaliser"),
       actif && requis ? (cmd.prototypeValideLe ? bouton("Annuler la validation", function () { ecrire("commandes/" + cmd.id, { prototypeValideLe: null }, "Validation annulée"); }, { classe: "discret" })
         : bouton("Prototype validé", function () { ecrire("commandes/" + cmd.id, { prototypeValideLe: maintenant() }, "Prototype validé"); }, { classe: "succes grand" })) : null);
@@ -5240,7 +5297,7 @@
   // ===================================================================
 
   var CATEGORIES_STOCK = ["Panneaux et bois", "Quincaillerie", "Finition", "Emballage", "Consommables", "Autre"];
-  var UNITES_STOCK = ["panneau", "pièce", "boîte", "litre", "kg", "mètre", "rouleau"];
+  var UNITES_STOCK = ["panneau", "plaque", "planche", "pièce", "boîte", "litre", "kg", "mètre", "rouleau"];
   var TYPES_MOUVEMENT = {
     entree: { nom: "Entrée", signe: "+", pastille: "ok" },
     sortie: { nom: "Sortie", signe: "−", pastille: "attente" },
@@ -5256,6 +5313,7 @@
 
   // État d'un article : rupture à zéro, « à commander » au seuil ou en dessous.
   function etatStock(a) {
+    if (a.quantite === "" || a.quantite === null || a.quantite === undefined) return "acompter";
     var q = Number(a.quantite) || 0;
     var seuil = a.seuil === "" || a.seuil === undefined || a.seuil === null ? null : Number(a.seuil);
     if (q <= 0) return "rupture";
@@ -5270,7 +5328,7 @@
   }
 
   function articlesACommander() {
-    return etat.stocks.filter(function (a) { return etatStock(a) !== "ok"; });
+    return etat.stocks.filter(function (a) { var e = etatStock(a); return e === "rupture" || e === "bas"; });
   }
 
   function mouvementsDuJour() {
@@ -5281,6 +5339,7 @@
   function enregistrerMouvement(article, type, saisie, motif, commandeId) {
     var q = entierPositif(saisie);
     if (q === null || (type !== "inventaire" && q === 0)) { signaler("Indiquez une quantité entière, sans virgule.", true); return false; }
+    if (etatStock(article) === "acompter" && type !== "inventaire") { signaler("« " + article.nom + " » n'a pas encore été compté : faites d'abord un inventaire.", true); return false; }
     var avant = Number(article.quantite) || 0;
     var apres = type === "entree" ? avant + q : type === "sortie" ? avant - q : q;
     if (apres < 0) { signaler("Stock insuffisant : il n'en reste que " + grouper(avant) + " " + (article.unite || "") + ".", true); return false; }
@@ -5318,6 +5377,13 @@
         ecrire("stocks/" + a.id, { seuil: n }, "Seuil enregistré");
         return String(n);
       }
+      if (cle === "epaisseur" || cle === "largeur" || cle === "longueur") {
+        if (v !== "" && !(Number(v.replace(",", ".")) >= 0)) { signaler("« " + v + " » n'est pas une cote valide, en mm.", true); return false; }
+        v = v === "" ? "" : Number(v.replace(",", "."));
+        if (String(v) === String(a[cle] === undefined ? "" : a[cle])) return null;
+        ecrire("stocks/" + a.id, (function (p) { p[cle] = v; return p; })({}), "Enregistré");
+        return String(v);
+      }
       if (v === String(a[cle] || "")) return null;
       ecrire("stocks/" + a.id, (function (p) { p[cle] = v; return p; })({}), "Enregistré");
       return v;
@@ -5335,10 +5401,13 @@
     var id = slug(nom);
     if (etat.stocks.some(function (a) { return a.id === id; })) id = id + "-" + Date.now().toString(36);
     var unite = n.unite || UNITES_STOCK[0];
-    return creer("stocks/" + id, {
+    var bois = (n.categorie || CATEGORIES_STOCK[0]) === "Panneaux et bois" && !!String(n.essence || "").trim();
+    var corps = {
       nom: nom, categorie: n.categorie || CATEGORIES_STOCK[0], unite: unite, quantite: q, seuil: seuil,
       fournisseur: String(n.fournisseur || "").trim(), emplacement: String(n.emplacement || "").trim(), creeLe: maintenant()
-    }, nom + " ajouté au stock").then(function () {
+    };
+    if (bois) Object.assign(corps, { bois: true, essence: n.essence, epaisseur: n.epaisseur || "", largeur: n.largeur || "", longueur: n.longueur || "", familleDebit: n.familleDebit || "Panneau", codeEbp: String(n.codeEbp || "").trim() });
+    return creer("stocks/" + id, corps, nom + " ajouté au stock").then(function () {
       if (q > 0) creer("mouvementsStock/" + nouvelId("mv-"), { articleId: id, articleNom: nom, unite: unite, type: "inventaire", delta: q, apres: q,
         motif: "Stock de départ", commandeId: "", commandeNumero: "", operateur: etat.operateur || "", le: maintenant() }).catch(function () { /* déjà signalé */ });
     });
@@ -5374,6 +5443,20 @@
 
   function ouvrirMouvement(a, type) {
     etat.stockMouv = { id: a.id, type: type }; etat.stockMouvSaisie = {}; etat.stockFocus = true; rendre();
+  }
+
+  // Un article de bois reste modifiable : essence, épaisseur, format, code EBP, famille de débit.
+  function ligneDetailsBois(a) {
+    var champBois = function (cle, libelle, nombre) {
+      return h("label", { class: "champ" }, h("span", null, libelle), champArticle(a, cle, libelle, { nombre: !!nombre }));
+    };
+    var essences = ESSENCES.indexOf(essenceCanon(a.essence)) === -1 && a.essence ? ESSENCES.concat([a.essence]) : ESSENCES;
+    return h("tr", { class: "ligne-mouvement", dataset: { details: a.id } }, h("td", { colspan: "6" }, h("div", { class: "form-mouvement" },
+      h("strong", null, "Détails · " + a.nom),
+      h("label", { class: "champ", for: "ess-" + a.id }, h("span", null, "Essence"), selecteur("ess-" + a.id, essences.map(function (e) { return [e, e]; }), essenceCanon(a.essence) || "", function (ev) { ecrire("stocks/" + a.id, { essence: ev.target.value }, "Essence enregistrée"); }, !peutEcrire, "Essence de " + a.nom)),
+      champBois("epaisseur", "Épaisseur (mm)", true), champBois("largeur", "Largeur (mm)", true), champBois("longueur", "Longueur (mm)", true),
+      h("label", { class: "champ", for: "fam-" + a.id }, h("span", null, "Famille de débit"), selecteur("fam-" + a.id, [["Panneau", "Panneau"], ["Planche", "Planche"]], a.familleDebit || "Panneau", function (ev) { ecrire("stocks/" + a.id, { familleDebit: ev.target.value }, "Famille enregistrée"); }, !peutEcrire, "Famille de débit de " + a.nom)),
+      champBois("codeEbp", "Code article EBP", false))));
   }
 
   function formMouvement(a) {
@@ -5412,11 +5495,16 @@
       bouton("+ Nouvel article", function () { etat.stockOuvert = !etat.stockOuvert; rendre(); }, { classe: "bouton principal grand", id: "stock-nouvel" })));
 
     racine.appendChild(h("div", { class: "tuiles quatre-stock", style: { marginBottom: "16px" } },
-      tuile(String(articles.length), "Articles suivis"),
+      tuile(String(articles.length), "Articles suivis", null, articles.some(function (a) { return etatStock(a) === "acompter"; }) ? articles.filter(function (a) { return etatStock(a) === "acompter"; }).length + " à compter (inventaire)" : null),
       tuile(String(aCommander.length), "À commander", aCommander.length ? "alerte" : "bon", aCommander.length ? "au seuil ou en dessous" : "rien ne manque"),
       tuile(String(ruptures.length), "En rupture", ruptures.length ? "alerte" : null, "quantité à zéro"),
       tuile(String(duJour.length), "Mouvements aujourd'hui", null, "entrées, sorties et inventaires")));
 
+    var boisManquant = docsAmorceBois().filter(function (d) { return !articles.some(function (a) { return a.id === d.id; }); }).length;
+    if (boisManquant) racine.appendChild(h("div", { class: "citation", id: "import-bois", style: { marginBottom: "14px" } },
+      h("strong", null, "Liste de bois fournie : " + boisManquant + " article" + (boisManquant > 1 ? "s" : "") + " à charger."),
+      h("p", { class: "aide", style: { margin: "4px 0 8px" } }, "Essence, épaisseur, format, code article EBP et famille de débit (panneau ou planche). Les quantités restent « à compter » : faites un inventaire article par article. Les prix ne sont pas repris, ils viennent d'EBP."),
+      bouton("Charger la liste de bois", importerBois, { classe: "principal petit", id: "importer-bois" })));
     if (etat.stockOuvert || !articles.length) {
       var n = etat.stockNouveau;
       var champN = function (cle, libelle, o) {
@@ -5431,12 +5519,17 @@
         h("h2", { style: { marginBottom: "10px" } }, "Nouvel article"),
         h("div", { class: "grille" },
           champN("nom", "Article", { requis: true, indice: "Panneau chêne 19 mm" }),
-          h("label", { class: "champ", for: "sn-categorie" }, h("span", null, "Catégorie"), selecteur("sn-categorie", CATEGORIES_STOCK.map(function (c) { return [c, c]; }), n.categorie || CATEGORIES_STOCK[0], function (ev) { n.categorie = ev.target.value; })),
+          h("label", { class: "champ", for: "sn-categorie" }, h("span", null, "Catégorie"), selecteur("sn-categorie", CATEGORIES_STOCK.map(function (c) { return [c, c]; }), n.categorie || CATEGORIES_STOCK[0], function (ev) { n.categorie = ev.target.value; rendre(); })),
           h("label", { class: "champ", for: "sn-unite" }, h("span", null, "Unité"), selecteur("sn-unite", UNITES_STOCK.map(function (c) { return [c, c]; }), n.unite || UNITES_STOCK[0], function (ev) { n.unite = ev.target.value; })),
           champN("quantite", "En stock aujourd'hui", { nombre: true, indice: "0", aide: "Compté, en nombre entier." }),
           champN("seuil", "Seuil d'alerte", { nombre: true, indice: "ex. 10", aide: "En dessous, l'article passe « à commander »." }),
           champN("fournisseur", "Fournisseur", { liste: "liste-fournisseurs", indice: "Scierie…" }),
           champN("emplacement", "Emplacement", { liste: "liste-emplacements-stock", indice: "Rack 2, étage 3" })),
+        (n.categorie || CATEGORIES_STOCK[0]) === "Panneaux et bois" ? h("div", { class: "grille", id: "form-bois", style: { marginTop: "12px" } },
+          h("label", { class: "champ", for: "sn-essence" }, h("span", null, "Essence"), selecteur("sn-essence", [["", "— non précisée —"]].concat(ESSENCES.map(function (e) { return [e, e]; })), n.essence || "", function (ev) { n.essence = ev.target.value; })),
+          champN("epaisseur", "Épaisseur (mm)", { nombre: true }), champN("largeur", "Largeur (mm)", { nombre: true }), champN("longueur", "Longueur (mm)", { nombre: true }),
+          h("label", { class: "champ", for: "sn-familleDebit" }, h("span", null, "Famille de débit"), selecteur("sn-familleDebit", [["Panneau", "Panneau"], ["Planche", "Planche"]], n.familleDebit || "Panneau", function (ev) { n.familleDebit = ev.target.value; })),
+          champN("codeEbp", "Code article EBP", { indice: "AR00000" })) : null,
         listeSuggestions("liste-fournisseurs", fournisseursConnus()),
         listeSuggestions("liste-emplacements-stock", Object.keys(etat.stocks.reduce(function (o, a) { if (a.emplacement) o[a.emplacement] = true; return o; }, {})).sort()),
         h("div", { class: "pied-etape" },
@@ -5460,17 +5553,19 @@
     };
     ajouterF("tous", "Tous", articles.length);
     ajouterF("acommander", "À commander", aCommander.length);
+    if (articles.some(function (a) { return etatStock(a) === "acompter"; })) ajouterF("acompter", "À compter", articles.filter(function (a) { return etatStock(a) === "acompter"; }).length);
     categories.forEach(function (c) { ajouterF(c, c, articles.filter(function (a) { return a.categorie === c; }).length); });
     racine.appendChild(h("div", { class: "barre-stock" }, filtres,
       h("input", { id: "stock-recherche", type: "search", class: "recherche-stock", placeholder: "Chercher un article, un fournisseur…", "aria-label": "Chercher un article", value: etat.stockRecherche,
         oninput: function (ev) { etat.stockRecherche = ev.target.value; planifierRendu(); } })));
 
     var visibles = articles.filter(function (a) {
-      if (filtre === "acommander" && etatStock(a) === "ok") return false;
-      if (filtre !== "tous" && filtre !== "acommander" && a.categorie !== filtre) return false;
-      return !recherche || (a.nom + " " + (a.fournisseur || "") + " " + (a.emplacement || "")).toLowerCase().indexOf(recherche) !== -1;
+      if (filtre === "acommander" && etatStock(a) !== "rupture" && etatStock(a) !== "bas") return false;
+      if (filtre === "acompter" && etatStock(a) !== "acompter") return false;
+      if (filtre !== "tous" && filtre !== "acommander" && filtre !== "acompter" && a.categorie !== filtre) return false;
+      return !recherche || (a.nom + " " + (a.fournisseur || "") + " " + (a.emplacement || "") + " " + (a.essence || "") + " " + (a.codeEbp || "")).toLowerCase().indexOf(recherche) !== -1;
     }).sort(function (a, b) {
-      var rang = { rupture: 0, bas: 1, ok: 2 };
+      var rang = { rupture: 0, bas: 1, acompter: 2, ok: 3 };
       return rang[etatStock(a)] - rang[etatStock(b)] || a.nom.localeCompare(b.nom, "fr");
     });
 
@@ -5481,20 +5576,22 @@
       var plein = Math.max(Number(a.quantite) || 0, seuil !== null ? seuil * 2 : 0, 1);
       var pc = Math.min(100, Math.round(((Number(a.quantite) || 0) * 100) / plein));
       corps.push(h("tr", { dataset: { article: a.id, etat: st } },
-        h("td", null, h("strong", null, a.nom), h("div", { class: "aide" }, [a.categorie, a.fournisseur, a.emplacement].filter(Boolean).join(" · "))),
-        h("td", { class: "nb stock-qte" }, h("strong", { class: "qte" }, grouper(Number(a.quantite) || 0)), " " + (a.unite || ""),
-          h("div", { class: "jauge-stock " + st, "aria-hidden": "true" }, h("span", { style: { width: pc + "%" } }))),
+        h("td", null, h("strong", null, a.nom), h("div", { class: "aide" }, a.bois ? [a.essence, a.epaisseur ? "ép. " + a.epaisseur + " mm" : null, a.longueur && a.largeur ? a.longueur + " × " + a.largeur : "dimensions à renseigner", a.codeEbp, a.fournisseur, a.emplacement].filter(Boolean).join(" · ") : [a.categorie, a.fournisseur, a.emplacement].filter(Boolean).join(" · "))),
+        h("td", { class: "nb stock-qte" }, st === "acompter" ? h("strong", { class: "qte" }, "—") : h("strong", { class: "qte" }, grouper(Number(a.quantite) || 0)), " " + (a.unite || ""),
+          st === "acompter" ? null : h("div", { class: "jauge-stock " + st, "aria-hidden": "true" }, h("span", { style: { width: pc + "%" } }))),
         h("td", { class: "nb", style: { minWidth: "88px" } }, champArticle(a, "seuil", "Seuil", { nombre: true, indice: "—" })),
-        h("td", null, st === "rupture" ? pastille("alerte", "Rupture") : st === "bas" ? pastille("attente", "À commander") : pastille("ok", "Suffisant")),
+        h("td", null, st === "rupture" ? pastille("alerte", "Rupture") : st === "bas" ? pastille("attente", "À commander") : st === "acompter" ? pastille("neutre", "À compter") : pastille("ok", "Suffisant")),
         h("td", { class: "nb" }, h("div", { class: "actions", style: { justifyContent: "flex-end" } },
           bouton("+ Entrée", function () { ouvrirMouvement(a, "entree"); }, { classe: "petit", id: "entree-" + a.id }),
           bouton("− Sortie", function () { ouvrirMouvement(a, "sortie"); }, { classe: "petit", id: "sortie-" + a.id }),
-          bouton("Inventaire", function () { ouvrirMouvement(a, "inventaire"); }, { classe: "discret petit", id: "inventaire-" + a.id }))),
+          bouton("Inventaire", function () { ouvrirMouvement(a, "inventaire"); }, { classe: "discret petit", id: "inventaire-" + a.id }),
+          a.bois ? bouton(etat.stockDetail === a.id ? "Fermer" : "Détails", function () { etat.stockDetail = etat.stockDetail === a.id ? null : a.id; rendre(); }, { classe: "discret petit", ecriture: false, id: "details-" + a.id }) : null)),
         h("td", { class: "nb" }, etat.confirmation === "stock-" + a.id
           ? h("div", { class: "actions", style: { justifyContent: "flex-end" } },
             bouton("Supprimer", function () { etat.confirmation = null; supprimer("stocks/" + a.id, a.nom + " retiré du suivi"); }, { classe: "danger petit" }),
             bouton("Garder", function () { etat.confirmation = null; rendre(); }, { classe: "discret petit", ecriture: false }))
           : bouton("Retirer", function () { etat.confirmation = "stock-" + a.id; rendre(); }, { classe: "discret danger petit", aria: "Retirer " + a.nom + " du suivi" }))));
+      if (a.bois && etat.stockDetail === a.id) corps.push(ligneDetailsBois(a));
       if (etat.stockMouv && etat.stockMouv.id === a.id) corps.push(formMouvement(a));
     });
     racine.appendChild(h("section", { class: "carte carte-corps" },
@@ -5628,6 +5725,137 @@
     return carte;
   }
 
+
+  // ---- Listes fournies par le gérant. Sans les prix : ils viennent d'EBP (lot 5), le code article EBP sert de lien.
+  // Retrait de plaque : ce qu'on retire de la longueur et de la largeur d'une plaque avant de la débiter (perte à la coupe).
+  var AMORCE_COUPES = ["Coupe droite", "Bouvetage", "Feuillure", "Rainurage", "Rainurage + Coup de pouce", "Rainurage Recouvrant", "Rainurage Recouvrant + Coup de pouce", "Coup de pouce",
+    "Coupe droite + Coup de pouce", "Coupe droite + rainurage", "1 côté à 45° sur la longueur", "2 côtés à 45° sur la largeur", "Quart de Rond", "Queue droite"];
+  var RETRAIT_PLAQUE_MM = "40";
+
+  // [désignation, essence, unité, largeur, longueur, épaisseur, code EBP, famille de débit] ; dimensions 0 = non renseignées
+  var AMORCE_BOIS = [
+    ["CEPLIN - 15 mm - 2440 x 1220", "Céplin", "plaque", 1220, 2440, 15, "AR00030", "Panneau"],
+    ["CP PEUPLIER - 5 mm - 2520 x 1850", "CP Peuplier", "plaque", 1850, 2520, 5, "AR02070", "Panneau"],
+    ["CP PEUPLIER - 10 mm - 2500 x 1220", "CP Peuplier", "plaque", 1220, 2500, 10, "AR02973", "Panneau"],
+    ["CP PEUPLIER - 22 mm - 2520 x 1870", "CP Peuplier", "plaque", 1870, 2520, 22, "AR02071", "Panneau"],
+    ["FRENE MASSIF - 6 mm - 2500 x 1220", "Frêne", "plaque", 1220, 2500, 6, "AR01594", "Panneau"],
+    ["FRENE MASSIF - 9 mm - 2500 x 1220", "Frêne", "plaque", 1220, 2500, 9, "AR01501", "Panneau"],
+    ["MDF - 5 mm - 2440 x 1220", "MDF", "plaque", 1220, 2440, 5, "AR00126", "Panneau"],
+    ["MDF - 10 mm - 2440 x 1220", "MDF", "plaque", 1220, 2440, 10, "AR01567", "Panneau"],
+    ["MDF - 50 mm - 2850 x 210", "MDF", "planche", 210, 2850, 50, "AR02874", "Planche"],
+    ["PAULOWNIA - 8 mm", "Paulownia", "plaque", 0, 0, 8, "AR03032", "Panneau"],
+    ["PAULOWNIA - 12 mm", "Paulownia", "plaque", 0, 0, 12, "AR03033", "Panneau"],
+    ["PAULOWNIA - 20 mm", "Paulownia", "plaque", 0, 0, 20, "AR03034", "Panneau"],
+    ["PEUPLIER MASSIF RABOTE 2F - 11 mm - 2500 x 150", "Peuplier Massif", "planche", 150, 2500, 11, "AR02871", "Planche"],
+    ["PEUPLIER MASSIF RABOTE 2F - 13 mm - 2500 x 150", "Peuplier Massif", "planche", 150, 2500, 13, "AR02870", "Planche"],
+    ["PEUPLIER MASSIF - 15 mm - 2500 x 150", "Peuplier Massif", "planche", 150, 2500, 15, "AR03066", "Planche"],
+    ["PEUPLIER MASSIF - 15 mm - 2500 x 175", "Peuplier Massif", "planche", 175, 2500, 15, "AR03067", "Planche"],
+    ["PEUPLIER MASSIF - 15 mm - 2500 x 200", "Peuplier Massif", "planche", 200, 2500, 15, "AR03068", "Planche"],
+    ["PEUPLIER MASSIF - 15 mm - 2500 x 260", "Peuplier Massif", "planche", 260, 2500, 15, "AR03069", "Planche"],
+    ["PEUPLIER MASSIF - 15 mm - 2500 x 350", "Peuplier Massif", "planche", 350, 2500, 15, "AR02370", "Planche"],
+    ["PEUPLIER MASSIF - 16 mm - 2500 x 150", "Peuplier Massif", "planche", 150, 2500, 16, "AR02331", "Planche"],
+    ["PEUPLIER MASSIF - 16 mm - 2500 x 200", "Peuplier Massif", "planche", 200, 2500, 16, "AR02367", "Planche"],
+    ["PEUPLIER NIMP15 - 16 mm - 2500 x 250", "Peuplier Massif", "planche", 250, 2500, 16, "AR02701", "Planche"],
+    ["PEUPLIER NIMP15 - 16 mm - 2500 x 350", "Peuplier Massif", "planche", 350, 2500, 16, "AR02702", "Planche"],
+    ["PIN RADIATA - 10 mm - 2400 x 1220", "Pin Radiata", "plaque", 1220, 2400, 10, "AR01712", "Panneau"],
+    ["PIN RADIATA - 12 mm - 2400 x 1220", "Pin Radiata", "plaque", 1220, 2400, 12, "AR02057", "Panneau"],
+    ["PIN RADIATA - 20 mm - 2400 x 1220", "Pin Radiata", "plaque", 1220, 2400, 20, "AR01713", "Panneau"],
+    ["CHENE - 22 mm - 2000 x 278", "Chêne", "plaque", 278, 2000, 22, "", "Planche"],
+    ["CHENE - 27 mm - 2000 x 280", "Chêne", "plaque", 280, 2000, 27, "", "Planche"],
+    ["CHENE - 27 mm - 2000 x 260", "Chêne", "plaque", 260, 2000, 27, "", "Planche"],
+    ["CHENE - 27 mm - 2000 x 160", "Chêne", "plaque", 160, 2000, 27, "", "Planche"]
+  ];
+
+  function docsAmorceBois() {
+    return AMORCE_BOIS.map(function (r) {
+      return { id: slug(r[0]), data: { nom: r[0], categorie: "Panneaux et bois", unite: r[2], quantite: "", seuil: "", fournisseur: "", emplacement: "",
+        essence: r[1], largeur: r[3] || "", longueur: r[4] || "", epaisseur: r[5], codeEbp: r[6], familleDebit: r[7], bois: true, creeLe: maintenant() } };
+    });
+  }
+
+  // Ajoute ce qui manque, sans toucher à ce qui existe déjà (quantités et réglages saisis).
+  function importerBois() {
+    var manque = docsAmorceBois().filter(function (d) { return !etat.stocks.some(function (a) { return a.id === d.id; }); });
+    if (!manque.length) { signaler("La liste de bois est déjà chargée."); return; }
+    Promise.all(manque.map(function (d) { return creer("stocks/" + d.id, d.data); })).then(function () { signaler(manque.length + " articles bois ajoutés : à compter dans Stocks"); planifierRendu(); }).catch(function () { /* déjà signalé */ });
+  }
+
+  function importerCoupes() {
+    var manque = AMORCE_COUPES.filter(function (nom) { return !etat.typesCoupe.some(function (x) { return x.id === slug(nom) || x.nom.toLowerCase() === nom.toLowerCase(); }); });
+    if (!manque.length) { signaler("Les types de coupe sont déjà chargés."); return; }
+    Promise.all(manque.map(function (nom) {
+      return creer("typesCoupe/" + slug(nom), { nom: nom, surcoteDelignageMm: "0", surcoteLongueurMm: "0", retraitPlaqueLongueurMm: RETRAIT_PLAQUE_MM, retraitPlaqueLargeurMm: RETRAIT_PLAQUE_MM });
+    })).then(function () { signaler(manque.length + " types de coupe ajoutés"); planifierRendu(); }).catch(function () { /* déjà signalé */ });
+  }
+
+  // ---- Besoin en bois d'une commande : plaques ou planches à prévoir, pertes de coupe comprises.
+  // Pour chaque essence et épaisseur : dimensions de débit = pièce finie + surcotes du type de coupe ;
+  // la plaque utile = plaque − retraits du type de coupe ; les pièces se rangent en grille, fil dans le sens
+  // de la longueur. Estimation prudente, pas un calepinage.
+  function besoinBois(cmd) {
+    var lancee = lanceeDe(cmd) + protoQte(cmd);
+    var groupes = {};
+    var sansCoupe = 0;
+    piecesDe(cmd).forEach(function (pc) {
+      if (pc.genre === "coffret") return;
+      var ess = essenceCanon(pc.matiere);
+      if (ESSENCES.indexOf(ess) === -1) return;
+      var ep = Number(pc.epaisseur) || 0, tc = typeCoupe(pc.typeCoupe);
+      if (!tc) sansCoupe += 1;
+      var a = (Number(pc.longueur) || 0) + (tc ? Number(tc.surcoteLongueurMm) || 0 : 0), b = (Number(pc.largeur) || 0) + (tc ? Number(tc.surcoteDelignageMm) || 0 : 0);
+      if (!(a > 0 && b > 0)) return;
+      var cle = ess + "|" + ep;
+      var g = groupes[cle] || (groupes[cle] = { essence: ess, epaisseur: ep, types: [], retraitL: 0, retraitl: 0 });
+      g.types.push({ code: pc.code, a: a, b: b, q: Math.max(0, Math.floor(Number(pc.qte)) || 0) * lancee });
+      if (tc) { g.retraitL = Math.max(g.retraitL, Number(tc.retraitPlaqueLongueurMm) || 0); g.retraitl = Math.max(g.retraitl, Number(tc.retraitPlaqueLargeurMm) || 0); }
+    });
+    var lignes = Object.keys(groupes).map(function (cle) {
+      var g = groupes[cle];
+      var candidats = etat.stocks.filter(function (s) { return s.bois && essenceCanon(s.essence) === g.essence && Number(s.epaisseur) >= g.epaisseur - 0.01 && Number(s.longueur) > 0 && Number(s.largeur) > 0; });
+      var exact = candidats.filter(function (s) { return Math.abs(Number(s.epaisseur) - g.epaisseur) < 0.01; });
+      if (!exact.length && candidats.length) {
+        var mini = Math.min.apply(null, candidats.map(function (s) { return Number(s.epaisseur); }));
+        exact = candidats.filter(function (s) { return Number(s.epaisseur) === mini; });
+      }
+      var meilleur = null;
+      exact.forEach(function (s) {
+        var Lu = Number(s.longueur) - g.retraitL, Wu = Number(s.largeur) - g.retraitl, part = 0, ok = true;
+        g.types.forEach(function (ty) {
+          var par = Math.floor(Lu / ty.a) * Math.floor(Wu / ty.b);
+          if (par < 1) { ok = false; return; }
+          part += ty.q / par;
+        });
+        if (!ok) return;
+        var plaques = Math.ceil(part - 1e-9);
+        if (!meilleur || plaques < meilleur.plaques || (plaques === meilleur.plaques && Number(s.longueur) * Number(s.largeur) < Number(meilleur.article.longueur) * Number(meilleur.article.largeur))) meilleur = { article: s, plaques: plaques };
+      });
+      var surplus = meilleur && Number(meilleur.article.epaisseur) > g.epaisseur + 0.01;
+      var enStock = meilleur && meilleur.article.quantite !== "" && meilleur.article.quantite !== undefined ? Number(meilleur.article.quantite) || 0 : null;
+      return { essence: g.essence, epaisseur: g.epaisseur, pieces: g.types.map(function (x) { return x.code; }).join(", "), article: meilleur ? meilleur.article : null, plaques: meilleur ? meilleur.plaques : null,
+        surepaisseur: surplus, enStock: enStock, manque: meilleur && enStock !== null ? Math.max(0, meilleur.plaques - enStock) : null, retrait: [g.retraitL, g.retraitl] };
+    });
+    return { lignes: lignes, sansCoupe: sansCoupe };
+  }
+
+  function carteBesoinBois(cmd) {
+    var b = besoinBois(cmd);
+    var carte = h("div", { class: "carte carte-corps", id: "besoin-bois" }, h("h3", { style: { marginBottom: "8px" } }, "Besoin en bois (estimation)"));
+    if (!b.lignes.length) { carte.appendChild(h("p", { class: "aide" }, "Aucune pièce en bois avec des dimensions.")); return carte; }
+    carte.appendChild(h("div", { class: "defile" }, h("table", { id: "table-besoin-bois" },
+      h("thead", null, h("tr", null, h("th", null, "Bois"), h("th", null, "Format utilisé"), h("th", { class: "nb" }, "À prévoir"), h("th", { class: "nb" }, "En stock"), h("th", { class: "nb" }, "Manque"))),
+      h("tbody", null, b.lignes.map(function (l) {
+        return h("tr", { dataset: { essence: l.essence } },
+          h("td", null, h("strong", null, l.essence + " · " + mm(l.epaisseur) + " mm"), h("br"), h("span", { class: "aide" }, l.pieces)),
+          h("td", null, l.article ? [l.article.nom, l.surepaisseur ? h("div", { class: "aide" }, "plus épais : à raboter") : null] : h("span", { class: "aide" }, "aucun format en stock pour cette essence et cette épaisseur")),
+          h("td", { class: "nb" }, l.plaques === null ? "—" : h("strong", null, grouper(l.plaques) + " " + (l.article.unite || "plaque") + (l.plaques > 1 ? "s" : ""))),
+          h("td", { class: "nb" }, l.enStock === null ? (l.article ? "à compter" : "—") : grouper(l.enStock)),
+          h("td", { class: "nb" }, l.manque === null ? "—" : l.manque ? pastille("alerte", "− " + grouper(l.manque)) : pastille("ok", "0")));
+      })))));
+    carte.appendChild(h("p", { class: "aide", style: { marginTop: "8px" } }, "Pièces finies + surcotes du type de coupe, dans une plaque diminuée de son retrait (" + (b.lignes[0].retrait[0] || 0) + " × " + (b.lignes[0].retrait[1] || 0) + " mm pour le premier bois), prototype compris. Le coût matière se calcule sur les plaques achetées, nombre entier."
+      + (b.sansCoupe ? " " + b.sansCoupe + " pièce" + (b.sansCoupe > 1 ? "s" : "") + " sans type de coupe : aucune perte comptée pour " + (b.sansCoupe > 1 ? "elles" : "elle") + "." : "")));
+    return carte;
+  }
+
   function fournisseursConnus() {
     var v = {};
     etat.stocks.forEach(function (a) { if (a.fournisseur) v[a.fournisseur] = true; });
@@ -5683,7 +5911,7 @@
       lignesTravail(cmd).forEach(function (l) {
         var x = index[cmd.id + "|" + l.op.id + "|" + l.piece.id];
         if (!x || x.realisee <= 0 || x.reel <= 0) return;
-        var reglage = versEchelle(l.op.tempsReglageMin, 2) || 0;
+        var reglage = l.reglage;
         var u = versEchelle(l.op.tempsUnitaireMin, 2) || 0;
         var s = parOp[l.op.id] || (parOp[l.op.id] = { op: l.op, mesures: 0, cmds: {}, pieces: 0, reelUnit: 0, reel: 0, prevu: 0 });
         s.mesures += 1;
@@ -5747,7 +5975,7 @@
     lignes.forEach(function (l) {
       var s = stats[l.op.id];
       if (s && s.moyenne !== null) {
-        total += (versEchelle(l.op.tempsReglageMin, 2) || 0) + s.moyenne * l.quantite * l.n;
+        total += l.reglage + s.moyenne * l.quantite * l.n;
         mesurees += 1;
       } else total += l.prevu;
     });
@@ -6107,7 +6335,7 @@
     if (etat.stocks.length) {
       lignes.push("Stocks (" + etat.stocks.length + " articles ; format : nom | quantité | seuil | fournisseur) :");
       etat.stocks.slice(0, 60).forEach(function (a) {
-        lignes.push("- " + a.nom + " | " + (Number(a.quantite) || 0) + " " + (a.unite || "") + " | seuil " + (a.seuil === "" || a.seuil === undefined ? "non fixé" : a.seuil) + " | " + (a.fournisseur || "fournisseur ?") + (etatStock(a) !== "ok" ? " | " + (etatStock(a) === "rupture" ? "RUPTURE" : "À COMMANDER") : ""));
+        lignes.push("- " + a.nom + " | " + (etatStock(a) === "acompter" ? "à compter" : (Number(a.quantite) || 0) + " " + (a.unite || "")) + " | seuil " + (a.seuil === "" || a.seuil === undefined ? "non fixé" : a.seuil) + " | " + (a.fournisseur || "fournisseur ?") + (etatStock(a) !== "ok" ? " | " + (etatStock(a) === "rupture" ? "RUPTURE" : "À COMMANDER") : ""));
       });
     } else lignes.push("Stocks : aucun article suivi pour l'instant.");
     var st = statsOperations();
@@ -6576,7 +6804,9 @@
       h("div", { class: "grille", style: { gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" } },
         champN("nom", "Nom", { placeholder: "Ex. Vernis au pistolet" }),
         champN("temps", "Temps unitaire (min par pièce)", { inputmode: "decimal", class: "nombre", placeholder: "0,5" }),
-        champN("reglage", "Réglage (min, une fois par OF)", { inputmode: "decimal", class: "nombre" }),
+        champN("reglage", "Réglage (min, une fois par commande)", { inputmode: "decimal", class: "nombre" }),
+        h("label", { class: "champ", for: "opn-portee" }, "Portée",
+          selecteur("opn-portee", [["piece", "Par pièce"], ["coffret", "Sur le coffret"]], n.portee || "piece", function (ev) { n.portee = ev.target.value; }, !peutEcrire)),
         champN("nb", "Opérateurs", { inputmode: "numeric", class: "nombre" }),
         h("label", { class: "champ", for: "opn-cat" }, "Catégorie",
           selecteur("opn-cat", [["", "— à classer —"]].concat(CATEGORIES.map(function (c) { return [c.code, c.n + " · " + c.nom]; })), n.cat || "", function (ev) { n.cat = ev.target.value; }, !peutEcrire)),
@@ -6600,13 +6830,14 @@
     var ordre = etat.operations.reduce(function (m, o) { return Math.max(m, o.ordre); }, -1) + 1;
     creer("operations/" + id, {
       nom: nom, ordre: ordre, tempsUnitaireMin: temps, tempsReglageMin: reglage, nbOperateurs: nb,
-      categorie: n.cat || null, categorieSource: n.cat ? "gerant" : null,
+      categorie: n.cat || null, categorieSource: n.cat ? "gerant" : null, portee: n.portee === "coffret" ? "coffret" : "piece",
       centreTravail: n.centre || null, centreSource: n.centre ? "gerant" : null, actif: true
     }, "« " + nom + " » ajoutée").then(function () { etat.opNouv = { reglage: "5", nb: "1" }; planifierRendu(); }).catch(function () { /* déjà signalé */ });
   }
 
   function ligneOperationCatalogue(op, i, n, stats) {
     var s = stats && stats[op.id];
+    var proposePortee = !op.portee;
     var propose = op.categorieSource === "proposition" || op.centreSource === "proposition";
     var cle = "suppr-op-" + op.id;
     return h("tr", null,
@@ -6615,6 +6846,9 @@
         s && s.moyenne !== null ? h("div", { class: "aide constate", title: "Moyenne des pointages terminés, réglage déduit" }, "réel " + minutes(s.moyenne) + " · " + s.nbCommandes + " cmd") : null),
       h("td", { style: { minWidth: "84px" } }, champOp(op, "tempsReglageMin", "Réglage de " + op.nom + ", en minutes")),
       h("td", { style: { minWidth: "76px" } }, champOp(op, "nbOperateurs", "Nombre d'opérateurs de " + op.nom)),
+      h("td", { style: { minWidth: "120px" } }, selecteur("por-" + op.id, [["piece", "Par pièce"], ["coffret", "Sur le coffret"]], porteeOp(op),
+        function (ev) { ecrire("operations/" + op.id, { portee: ev.target.value }, op.nom + " : " + (ev.target.value === "coffret" ? "compté par coffret" : "compté par pièce")); }, !peutEcrire, "Portée de " + op.nom),
+        proposePortee ? h("div", { class: "aide", style: { marginTop: "3px" } }, "proposée") : null),
       h("td", { style: { minWidth: "132px" } }, selecteur("cat-" + op.id, [["", "— catégorie —"]].concat(CATEGORIES.map(function (c) { return [c.code, c.n + " · " + c.nom]; })), op.categorie || "",
         function (ev) { ecrire("operations/" + op.id, { categorie: ev.target.value || null, categorieSource: "gerant" }, "Catégorie enregistrée"); }, !peutEcrire, "Catégorie de " + op.nom)),
       h("td", { style: { minWidth: "132px" } }, selecteur("ctr-" + op.id, [["", "— machine —"]].concat(etat.centres.map(function (c) { return [c.nom, c.nom]; }))
@@ -6624,7 +6858,7 @@
         h("span", { class: "fleches" },
           bouton("↑", function () { deplacerOpCatalogue(op, -1); }, { aria: "Monter " + op.nom, classe: "discret petit", disabled: i === 0 }),
           bouton("↓", function () { deplacerOpCatalogue(op, 1); }, { aria: "Descendre " + op.nom, classe: "discret petit", disabled: i === n - 1 })),
-        propose ? bouton("Confirmer", function () { ecrire("operations/" + op.id, { categorieSource: "gerant", centreSource: "gerant" }, op.nom + " confirmée"); }, { classe: "discret petit" }) : null,
+        propose || proposePortee ? bouton("Confirmer", function () { var patch = { portee: porteeOp(op) }; if (propose) { patch.categorieSource = "gerant"; patch.centreSource = "gerant"; } ecrire("operations/" + op.id, patch, op.nom + " confirmée"); }, { classe: "discret petit" }) : null,
         etat.confirmation === cle
           ? h("span", { class: "actions" }, bouton("Oui, supprimer", function () { supprimerOp(op); }, { classe: "danger petit" }),
             bouton("Non", function () { etat.confirmation = null; rendre(); }, { classe: "discret petit", ecriture: false }))
@@ -6637,6 +6871,9 @@
     var carte = h("div", { class: "carte carte-corps" });
     carte.appendChild(h("p", { class: "aide", style: { marginBottom: "12px" } }, "Tout se modifie ici : nom, temps, opérateurs, catégorie, machine. Les flèches déplacent une opération dans sa catégorie. Ces temps servent désormais à tous les calculs, sans passer par le CSV."));
     carte.appendChild(formNouvelleOp());
+    var porteesProposees = etat.operations.filter(function (op) { return !op.portee; }).length;
+    if (porteesProposees) carte.appendChild(h("div", { class: "citation", id: "portees-proposees" }, porteesProposees + " opération" + (porteesProposees > 1 ? "s ont" : " a") + " une portée proposée d'après leur catégorie (collages et poses sur le coffret monté, conditionnement : sur le coffret ; usinages, ponçage, marquage, pièces à part comme les berceaux : par pièce). Corrigez-la dans la colonne « Portée », ou confirmez-la.",
+      h("div", { class: "actions", style: { marginTop: "8px" } }, bouton("Tout confirmer", function () { etat.operations.filter(function (op) { return !op.portee; }).forEach(function (op) { ecrire("operations/" + op.id, { portee: porteeOp(op) }); }); signaler("Portées confirmées"); }, { classe: "petit", id: "portees-confirmer" }))));
     if (aConfirmer) carte.appendChild(h("div", { class: "citation" }, aConfirmer + " opération" + (aConfirmer > 1 ? "s portent" : " porte") + " une catégorie ou une machine déduite, que votre document ne dit pas. Corrigez ou confirmez : tant que ce n'est pas confirmé, l'export CSV laisse la case vide."));
     CATEGORIES.concat([{ code: null, n: 0, nom: "Non classées" }]).forEach(function (cat) {
       var ops = etat.operations.filter(function (op) { return cat.code === null ? !categorie(op.categorie) : op.categorie === cat.code; })
@@ -6644,7 +6881,7 @@
       if (!ops.length) return;
       carte.appendChild(h("div", { class: "cat-titre" }, cat.n ? h("span", { class: "rang" }, String(cat.n)) : null, h("h4", null, cat.nom + " · " + ops.length)));
       carte.appendChild(h("div", { class: "defile" }, h("table", { class: "table-ops" },
-        h("thead", null, h("tr", null, ["Opération", "Temps unitaire (min/pièce)", "Réglage (min)", "Opérateurs", "Catégorie", "Machine", ""].map(function (x) { return h("th", null, x); }))),
+        h("thead", null, h("tr", null, ["Opération", "Temps unitaire (min)", "Réglage (min, une fois par commande)", "Opérateurs", "Portée", "Catégorie", "Machine", ""].map(function (x) { return h("th", null, x); }))),
         h("tbody", null, ops.map(function (op, i) { return ligneOperationCatalogue(op, i, ops.length, stats); })))));
     });
     if (!etat.centres.length) carte.appendChild(h("p", { class: "aide", style: { marginTop: "14px" } }, "Aucune machine : créez-les dans l'onglet « Centres de travail » pour les affecter. Le planning par machine en dépend."));
@@ -6728,6 +6965,11 @@
         champC("nom", "Nom", "Coupe droite + rainurage"), champC("surcoteDelignageMm", "Surcote délignage (mm)", "0"), champC("surcoteLongueurMm", "Surcote longueur (mm)", "0"),
         champC("retraitPlaqueLongueurMm", "Retrait plaque longueur (mm)", "0"), champC("retraitPlaqueLargeurMm", "Retrait plaque largeur (mm)", "0"),
         h("div", { style: { alignSelf: "end" } }, h("button", { type: "submit", class: "principal", disabled: !peutEcrire }, "Ajouter")))));
+    var coupesManquantes = AMORCE_COUPES.filter(function (nom) { return !etat.typesCoupe.some(function (x) { return x.id === slug(nom) || x.nom.toLowerCase() === nom.toLowerCase(); }); }).length;
+    if (coupesManquantes) carte.appendChild(h("div", { class: "citation", id: "import-coupes", style: { margin: "12px 0" } },
+      h("strong", null, "Liste des types de coupe fournie : " + coupesManquantes + " à charger."),
+      h("p", { class: "aide", style: { margin: "4px 0 8px" } }, "Chacun retire " + RETRAIT_PLAQUE_MM + " mm de la longueur et de la largeur d'une plaque avant le débit. Les surcotes restent à 0 : renseignez-les ici si besoin."),
+      bouton("Charger les types de coupe", importerCoupes, { classe: "principal petit", id: "importer-coupes" })));
     if (!etat.typesCoupe.length) carte.appendChild(h("p", { class: "vide" }, "Aucun type de coupe. Reprenez les valeurs de la feuille « Type de Coupe » du classeur."));
     else carte.appendChild(h("div", { class: "defile", style: { marginTop: "14px" } }, h("table", null,
       h("thead", null, h("tr", null, h("th", null, "Nom"), h("th", { class: "nb" }, "Surcote délignage"), h("th", { class: "nb" }, "Surcote longueur"), h("th", { class: "nb" }, "Retrait pl. long."), h("th", { class: "nb" }, "Retrait pl. larg."), h("th", null, ""))),
@@ -6748,7 +6990,7 @@
     var defs = [
       [CLE_TAUX, "Taux horaire atelier (€ HT, par salarié)", "Multiplie les heures de main-d'œuvre.", ""],
       [CLE_MAJ, "Majoration des quantités lancées", "0.05 pour +5 %, pour absorber les rebuts.", ""],
-      [CLE_REGLAGE, "Temps de réglage par défaut (min)", "Compté une seule fois par opération et par ordre de fabrication.", ""],
+      [CLE_REGLAGE, "Temps de réglage par défaut (min)", "Compté une seule fois par opération et par commande, même si elle se fait sur plusieurs pièces.", ""],
       [CLE_NB_OPERATEURS, "Opérateurs en atelier", "Capacité du planning et des indicateurs. Vide : le nombre d'opérateurs listés dans l'onglet Opérateurs.", "5"],
       [CLE_HEURES, "Heures de travail par semaine et par opérateur", "Capacité du planning. Vide : 35 h, la durée légale.", "35"],
       [CLE_ATELIER_L, "Largeur de l'atelier (cm)", "Dimensions du plan de l'atelier. Vide : 3 000 × 1 600 cm.", "3000"],
@@ -6884,7 +7126,7 @@
         var v = d.data() || {};
         return { id: d.id, nom: v.nom || d.id, ordre: typeof v.ordre === "number" ? v.ordre : 0, tempsUnitaireMin: v.tempsUnitaireMin, tempsReglageMin: v.tempsReglageMin,
           nbOperateurs: typeof v.nbOperateurs === "number" ? v.nbOperateurs : 1, centreTravail: v.centreTravail || null, categorie: v.categorie || null,
-          objectifMin: v.objectifMin || "",
+          objectifMin: v.objectifMin || "", portee: v.portee === "coffret" || v.portee === "piece" ? v.portee : null,
           categorieSource: v.categorieSource || (v.categorie ? "gerant" : null),
           centreSource: v.centreSource || (v.centreTravail ? "gerant" : null), actif: v.actif !== false };
       });
