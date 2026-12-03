@@ -295,6 +295,26 @@
   .grille > .champ > span:first-child { min-height: 2.6em; line-height: 1.3; }
   .grille > .champ > .aide { margin-top: 2px; }
   .dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .accueil { max-width: 860px; margin: 24px auto; text-align: center; }
+  .accueil h1 { font-size: 30px; margin: 14px 0 4px; }
+  .accueil-tuiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 22px 0 12px; }
+  .accueil-tuile { display: flex; flex-direction: column; gap: 2px; padding: 14px 8px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte); color: inherit; text-decoration: none; }
+  .accueil-tuile .v { font-size: 28px; font-weight: 700; }
+  .accueil-tuile .q { font-size: 13px; color: var(--doux); }
+  .accueil-tuile.alerte .v { color: var(--alerte); }
+  .accueil-bravo { margin: 8px 0 0; font-weight: 600; }
+  .accueil-raccourcis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0 22px; text-align: left; }
+  .accueil-raccourci { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte); color: inherit; text-decoration: none; }
+  .accueil-raccourci:hover, .accueil-tuile:hover { border-color: var(--bord-fort); }
+  .accueil-raccourci span { font-size: 13px; color: var(--doux); }
+  @media (max-width: 640px) { .accueil-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .accueil-raccourcis { grid-template-columns: 1fr; } }
+  .kpi-resume { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; font-size: 13px; color: var(--doux); }
+  .kpi-resume b { color: inherit; }
+  details.kpi-famille > summary { cursor: pointer; list-style: none; }
+  details.kpi-famille > summary::-webkit-details-marker { display: none; }
+  details.kpi-famille > summary h2::before { content: "▸ "; }
+  details.kpi-famille[open] > summary h2::before { content: "▾ "; }
+  details.kpi-famille > .kpi-grille { margin-top: 10px; }
   .bloc-bouteille { border: 1px solid var(--bord, #ddd); border-radius: 8px; padding: 12px 14px; margin-top: 14px; background: var(--pale, transparent); }
   .bloc-bouteille h3 { margin: 0 0 4px; }
   .dims4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -785,6 +805,8 @@
   .recap-cahier dl { margin: 0; display: grid; grid-template-columns: minmax(130px, 220px) 1fr; gap: 6px 14px; }
   @media (max-width: 700px) { .autre-ligne { grid-template-columns: 1fr; } .recap-cahier dl { grid-template-columns: 1fr; } }
   /* Tableau de bord compact : tout se lit sans défiler. */
+  .tdb .quatre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 800px) { .tdb .quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .tdb .six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
   @media (max-width: 1250px) { .tdb .six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) { .tdb .six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -2498,6 +2520,8 @@
       vueAcces(contenu);
     } else if (!etat.pret.ops || !etat.pret.cmd) {
       contenu.appendChild(h("div", { class: "carte vide" }, etat.lent ? "Les données n'ont pas encore répondu. L'écran se remplira dès qu'elles arrivent." : "Chargement…"));
+    } else if (etat.accueilAfaire || etat.route.vue === "accueil") {
+      vueAccueil(contenu);
     } else {
       var v = etat.route.vue;
       if (v === "commandes") vueCommandes(contenu);
@@ -2836,23 +2860,24 @@
     var pire = retards.reduce(function (m, c) { return Math.max(m, ecartJours(dateDe(c.echeance), auj)); }, 0);
     var variation = sr.caPrec > 0 ? Math.round(((ca - sr.caPrec) * 100) / sr.caPrec) : null;
     var margePm = sr.margePrix ? Math.round((sr.margeEuros * 1000) / sr.margePrix) : null;
-    var kpis = h("section", { class: "tdb-bloc", "aria-label": "Indicateurs principaux" }, h("div", { class: "six" },
+    var kpis = h("section", { class: "tdb-bloc", "aria-label": "Indicateurs principaux" }, h("div", { class: "quatre" },
       carteKpiTdb("#indicateurs", "Chiffre d'affaires", "HT facturé", eurosRonds(ca),
         variation === null ? (ca ? "Rien de facturé sur la " + p.precedent : "Aucune commande facturée sur la période") : (variation >= 0 ? "+" : "−") + Math.abs(variation) + " % par rapport au " + p.precedent, false, "tdb-kpi-ca"),
       carteKpiTdb("#commandes", "Commandes en cours", "aujourd'hui", String(actives.length), enFab + " en fabrication · " + devis + " devis en attente", false, "tdb-kpi-cours"),
       carteKpiTdb("#commandes", "Commandes en retard", "à traiter", String(nbRetard), nbRetard ? (retards.length ? "dont " + retards.length + " livraison" + (retards.length > 1 ? "s" : "") + " dépassée" + (retards.length > 1 ? "s" : "") + ", jusqu'à " + pire + " jour" + (pire > 1 ? "s" : "") : "d'après le planning") : "Aucune commande en retard", nbRetard > 0, "tdb-kpi-retard"),
       carteKpiTdb("#indicateurs", "Marge estimée", "sur la période", margePm === null ? "—" : pourMille(margePm),
-        margePm === null ? "Aucune commande acceptée reçue sur la période" : eurosRonds(sr.margeEuros) + " de marge prévue au chiffrage · " + sr.nbMarge + " commande" + (sr.nbMarge > 1 ? "s" : ""), false, "tdb-kpi-marge"),
-      carteKpiTdb("#objectifs", "Dans le temps prévu", "opérations", txtPct(rk.dansTemps), rk.opsDansTemps + " sur " + rk.opsTerminees + " terminées", false, "tdb-kpi-temps"),
-      carteKpiTdb("#objectifs", "Livraisons à l'heure", "sur la période", txtPct(rk.otd), rk.nbLivrees + " livraison" + (rk.nbLivrees > 1 ? "s" : ""), false, "tdb-kpi-otd")));
+        margePm === null ? "Aucune commande acceptée reçue sur la période" : eurosRonds(sr.margeEuros) + " de marge prévue au chiffrage · " + sr.nbMarge + " commande" + (sr.nbMarge > 1 ? "s" : ""), false, "tdb-kpi-marge")));
 
     // Évolution
     var vide = function (texte) { return h("p", { class: "vide", style: { padding: "22px 0", textAlign: "center" } }, texte); };
     var eurosSerie = sr.ca.map(function (c) { return c / 100; });
     var heuresPrevu = sr.prevu.map(function (c) { return c / 6000; }), heuresReel = sr.reel.map(function (c) { return c / 6000; });
     var evolution = h("section", { class: "tdb-bloc", "aria-label": "Évolution de l'activité" },
-      h("div", { class: "bloc-tete" }, h("h2", null, "Évolution de l'activité"), h("p", { class: "aide", id: "tdb-periode" }, "Sur " + p.nom)),
-      h("div", { class: "grille-3" },
+      h("div", { class: "bloc-tete" }, h("h2", null, "Évolution de l'activité"), h("p", { class: "aide", id: "tdb-periode" }, "Sur " + p.nom),
+        h("div", { class: "segments", role: "group", "aria-label": "Grandeur affichée" }, [["ca", "Chiffre d'affaires"], ["cmd", "Commandes"], ["heures", "Heures"]].map(function (o) {
+          return bouton(o[1], function () { etat.tdbSerie = o[0]; rendre(); }, { presse: (etat.tdbSerie || "ca") === o[0], ecriture: false, id: "evo-" + o[0] });
+        }))),
+      h("div", { class: "grille-3", id: "evo-grille" },
         h("div", { class: "carte-tdb" },
           h("a", { class: "titre-lien", href: "#indicateurs" }, h("h2", null, "Chiffre d'affaires")),
           h("div", { class: "total tn" }, eurosRonds(ca)),
@@ -2869,6 +2894,9 @@
           h("div", { class: "legende" }, h("span", null, h("i", { style: { background: "var(--serie-1)" } }), "Prévue"), h("span", null, h("i", { style: { background: "var(--serie-2)" } }), "Réalisée")),
           prevuT ? svgGroupes(libelles, heuresPrevu, heuresReel) : vide("Aucune opération terminée sur la période."),
           h("details", null, h("summary", null, "Voir les chiffres · opérations terminées, temps prévu contre pointé"), tableauSimple(["Période", "Prévu", "Réalisé"], p.tranches.map(function (t, i) { return [t.titre, heuresC(sr.prevu[i]), heuresC(sr.reel[i])]; }))))));
+
+    var grEvo = evolution.querySelector("#evo-grille"), kEvo = ["ca", "cmd", "heures"].indexOf(etat.tdbSerie || "ca");
+    Array.prototype.slice.call(grEvo.children).forEach(function (n, i) { if (i !== kEvo) grEvo.removeChild(n); });
 
     // Suivi de la production
     var travaux = travauxAtelier(), charges = {};
@@ -2900,10 +2928,10 @@
       h("div", { class: "etiquettes", style: { marginTop: "8px" } },
         h("span", { style: { "--c": "var(--serie-2)" } }, "Occupée · " + nbMach.production), h("span", { style: { "--c": "var(--statut-bon)" } }, "Disponible · " + nbMach.disponible),
         h("span", { style: { "--c": "var(--statut-juste)" } }, "En maintenance · " + nbMach.maintenance), h("span", { style: { "--c": "var(--pale)" } }, "À l'arrêt · " + nbMach.arret)),
-      machines.length ? h("div", { class: "machines", id: "tdb-machines" }, machines.map(function (m) {
+      machines.length ? h("details", { class: "machines-detail", open: etat.machOuvert ? true : null, ontoggle: function (ev) { etat.machOuvert = ev.target.open; } }, h("summary", { class: "aide", style: { cursor: "pointer", margin: "8px 0" } }, "Voir les " + machines.length + " machines"), h("div", { class: "machines", id: "tdb-machines" }, machines.map(function (m) {
         var detail = m.statut === "production" && m.enCours[0] ? m.enCours[0].cmd.numero : m.statut === "disponible" ? "" : STATUTS_MACHINE[m.statut].nom;
         return h("a", { class: "machine " + classeMach[m.statut], href: "#atelier", dataset: { machine: m.centre.id }, title: m.centre.nom + " · " + STATUTS_MACHINE[m.statut].nom }, h("span", { class: "nom" }, m.centre.nom), detail ? h("span", { class: "etat" }, detail) : null);
-      })) : h("p", { class: "vide" }, "Aucune machine : créez les centres de travail dans Réglages."));
+      }))) : h("p", { class: "vide" }, "Aucune machine : créez les centres de travail dans Réglages."));
     var production = h("section", { class: "tdb-bloc", "aria-label": "Suivi de la production" },
       h("div", { class: "bloc-tete" }, h("h2", null, "Suivi de la production"), h("p", { class: "aide" }, "Ordres de fabrication et machines, à l'instant")), tuilesProd, carteMach);
 
@@ -3087,6 +3115,52 @@
   }
 
   // Un seul volet pour le suivi : vue d'ensemble, indicateurs détaillés, temps réels. Une seule période.
+  // ===================================================================
+  // Accueil : affiché après chaque connexion, et sur #accueil.
+  // ===================================================================
+
+  function vueAccueil(racine) {
+    var maintenantD = new Date(), heure = maintenantD.getHours();
+    var salut = heure < 5 || heure >= 18 ? "Bonsoir" : heure < 12 ? "Bonjour" : "Bon après-midi";
+    var auj = jourCalendaire(maintenantD);
+    var actives = etat.commandes.filter(active);
+    var enFab = actives.filter(function (c) { return c.etape === 5; }).length;
+    var retards = etat.commandes.filter(enRetardEcheance).length;
+    var semaine = actives.filter(function (c) {
+      var d = c.echeance ? dateDe(c.echeance) : null;
+      return d && ecartJours(auj, d) >= 0 && ecartJours(auj, d) < 7;
+    }).length;
+    var nbAlertes = alertesTdb().length;
+    var rs = reussites(debutPeriode("semaine"), null);
+    var entrer = function (href) { etat.accueilAfaire = false; if (href) window.location.hash = href.slice(1); rendre(); };
+    var tuileA = function (valeur, nom, href, genre) {
+      return h("a", { class: "accueil-tuile" + (genre ? " " + genre : ""), href: href, onclick: function (ev) { ev.preventDefault(); entrer(href); } },
+        h("span", { class: "v tn" }, String(valeur)), h("span", { class: "q" }, nom));
+    };
+    var raccourci = function (nom, texte, href) {
+      return h("a", { class: "accueil-raccourci", href: href, onclick: function (ev) { ev.preventDefault(); entrer(href); } }, h("strong", null, nom), h("span", null, texte));
+    };
+    racine.appendChild(h("div", { class: "accueil", id: "accueil" },
+      h("span", { class: "logo-plaque" }, h("img", { src: LOGO_SRC, alt: "Full Pack Services", width: "208", height: "120" })),
+      h("h1", null, "Bienvenue sur Full Pack Services"),
+      h("p", { class: "sous-titre" }, salut + ". Nous sommes le " + new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(maintenantD) + " · semaine " + numeroSemaine(auj) + "."),
+      h("div", { class: "accueil-tuiles" },
+        tuileA(actives.length, "commandes en cours", "#commandes"),
+        tuileA(enFab, "en fabrication", "#atelier"),
+        tuileA(semaine, "à livrer cette semaine", "#planning"),
+        tuileA(retards, "en retard", "#commandes", retards ? "alerte" : "bon"),
+        tuileA(nbAlertes, "alerte" + (nbAlertes > 1 ? "s" : "") + " à voir", "#tableau", nbAlertes ? "attente" : "bon")),
+      rs.length ? h("p", { class: "accueil-bravo", id: "accueil-bravo" }, "★ " + rs[0].texte) : null,
+      h("div", { class: "accueil-raccourcis" },
+        raccourci("Tableau de bord", "L'activité en un coup d'œil", "#tableau"),
+        raccourci("Nouvelle commande", "Prise de commande depuis la bouteille", "#nouvelle"),
+        raccourci("Planning", "Charge et dates de livraison", "#planning"),
+        raccourci("Atelier", "Ordres de fabrication et machines", "#atelier"),
+        raccourci("Stocks", "Bois, quincaillerie, à commander", "#stocks"),
+        raccourci("Assistant", "Briefing de la semaine", "#assistant")),
+      bouton("Entrer dans l'ERP", function () { entrer(null); }, { classe: "principal grand", id: "entrer-erp", ecriture: false })));
+  }
+
   function vueTableau(racine) {
     var auj = jourCalendaire(new Date());
     var onglet = ["ensemble", "kpi", "temps"].indexOf(etat.tdbOnglet) !== -1 ? etat.tdbOnglet : "ensemble";
@@ -5749,8 +5823,13 @@
   }
 
   function familleKpi(titre, question, cartes) {
-    return h("section", { class: "kpi-famille" },
-      h("div", { class: "kpi-famille-tete" }, h("h2", null, titre), h("p", { class: "aide" }, question)),
+    var resume = cartes.slice(0, 3).map(function (c) {
+      var nom = c.querySelector(".kpi-tete span"), val = c.querySelector(".kpi-valeur");
+      return h("span", null, nom ? nom.textContent + " : " : "", h("b", null, val ? val.textContent : ""));
+    });
+    var cles = etat.kpiOuvert = etat.kpiOuvert || {};
+    return h("details", { class: "kpi-famille", dataset: { famille: titre }, open: cles[titre] ? true : null, ontoggle: function (ev) { cles[titre] = ev.target.open; } },
+      h("summary", { class: "kpi-famille-tete" }, h("h2", null, titre), h("p", { class: "aide" }, question), h("div", { class: "kpi-resume" }, resume)),
       h("div", { class: "kpi-grille" }, cartes));
   }
 
@@ -6569,7 +6648,7 @@
       h("thead", null, h("tr", null,
         h("th", null, "Opération"), h("th", null, "Machine"), h("th", { class: "nb" }, "Mesures"), h("th", { class: "nb" }, "Prévu (min/pièce)"),
         h("th", { class: "nb" }, "Réel moyen"), h("th", null, "Objectif (min/pièce)"), h("th", { class: "nb" }, "Écart"), h("th", null, "État"), h("th", null, ""))),
-      h("tbody", null, ordre.map(function (op) {
+      h("tbody", null, ordre.filter(function (op) { return etat.tempsToutes || stats[op.id]; }).map(function (op) {
         var s = stats[op.id];
         var st = STATUTS_TEMPS[s ? s.statut : "inconnu"];
         var peutUtiliser = s && s.moyenne !== null && s.moyenne > 0 && s.moyenne !== s.prevuUnit;
@@ -6588,6 +6667,7 @@
             ecrire("operations/" + op.id, { tempsUnitaireMin: v }, op.nom + " : temps prévu passé à " + minutes(s.moyenne));
           }, { classe: "discret petit", aria: "Utiliser le réel moyen comme temps prévu de " + op.nom, id: "utiliser-" + op.id }) : null));
       })))));
+    carteOps.appendChild(h("div", { style: { marginTop: "10px" } }, bouton(etat.tempsToutes ? "Ne montrer que les opérations mesurées" : "Voir aussi les " + (etat.operations.length - mesurees.length) + " opérations pas encore mesurées", function () { etat.tempsToutes = !etat.tempsToutes; rendre(); }, { classe: "discret petit", ecriture: false, id: "temps-toutes" })));
     racine.appendChild(carteOps);
 
     // Par famille : le temps global d'un coffret, pour chiffrer les suivants.
@@ -6640,8 +6720,11 @@
       carteKpi({ nom: "Écart au chiffrage", valeur: r.ecartMarge === null ? "—" : (r.ecartMarge > 0 ? "+" : "") + formater(Math.round(r.ecartMarge * 10), 1, 0) + FINE + "pts", detail: "marge réelle − marge prévue", calcul: "Moyenne, en points, de la différence entre marge réelle et marge prévue au devis. Négatif : nos devis sont trop optimistes." }),
       carteKpi({ nom: "Valeur ajoutée par heure", valeur: r.vaHeure === null ? "—" : euros(r.vaHeure), detail: "à comparer au taux horaire de " + euros(tauxC()), calcul: "(Chiffre d'affaires facturé − coût matière) ÷ heures pointées dans la période. Si elle passe sous le taux horaire, l'atelier travaille à perte." })]));
 
-    racine.appendChild(evolutionMensuelle());
-    graphiquesActivite(racine);
+    var plus = h("details", { class: "carte carte-corps", style: { marginTop: "16px" }, id: "kpi-graphiques", open: etat.kpiGraphOuvert ? true : null, ontoggle: function (ev) { etat.kpiGraphOuvert = ev.target.open; } },
+      h("summary", { style: { cursor: "pointer", fontWeight: "600" } }, "Évolution sur 6 mois et graphiques d'activité"));
+    plus.appendChild(evolutionMensuelle());
+    graphiquesActivite(plus);
+    racine.appendChild(plus);
 
     var cleObj = "objectifs-ouverts";
     racine.appendChild(h("details", { class: "carte carte-corps", style: { marginTop: "16px" }, open: etat[cleObj] ? true : null, ontoggle: function (ev) { etat[cleObj] = ev.target.open; } },
@@ -6717,11 +6800,11 @@
   function accesOuvert() {
     if (!etat.acces.charge) return false;
     if (!etat.acces.doc || !etat.acces.doc.empreinte) return !etat.acces.proprietaire;
-    return lireLocal("fps-acces") === etat.acces.doc.empreinte;
+    return etat.acces.session === etat.acces.doc.empreinte;
   }
 
   function verrouiller() {
-    try { window.localStorage.removeItem("fps-acces"); } catch (e) { /* stockage indisponible */ }
+    etat.acces.session = null; etat.accueilAfaire = false;
     etat.acces.saisie = "";
     rendre();
   }
@@ -6732,7 +6815,7 @@
     var sel = nouveauSel();
     return empreinte(sel, mdp).then(function (e) {
       return creer("acces/plateforme", { sel: sel, empreinte: e, majLe: maintenant() }, message).then(function () {
-        ecrireLocal("fps-acces", e);
+        etat.acces.session = e;
         etat.acces.doc = { sel: sel, empreinte: e };
         return true;
       });
@@ -6746,18 +6829,18 @@
       ev.preventDefault();
       var a = document.getElementById("acces-mdp"), b = document.getElementById("acces-mdp2");
       if (premier) {
-        definirMotDePasse(a.value, b ? b.value : "", "Mot de passe enregistré").then(function (ok) { if (ok) { etat.acces.saisie = ""; etat.acces.saisie2 = ""; rendre(); } });
+        definirMotDePasse(a.value, b ? b.value : "", "Mot de passe enregistré").then(function (ok) { if (ok) { etat.acces.saisie = ""; etat.acces.saisie2 = ""; etat.accueilAfaire = true; rendre(); } });
         return;
       }
       empreinte(doc.sel, a.value).then(function (e) {
-        if (e === doc.empreinte) { ecrireLocal("fps-acces", e); etat.acces.erreur = null; etat.acces.saisie = ""; rendre(); }
+        if (e === doc.empreinte) { etat.acces.session = e; etat.accueilAfaire = true; etat.acces.erreur = null; etat.acces.saisie = ""; rendre(); }
         else { etat.acces.erreur = "Mot de passe incorrect."; etat.acces.saisie = ""; rendre(); }
       }).catch(function () { etat.acces.erreur = "Ce navigateur ne peut pas vérifier le mot de passe."; rendre(); });
     } },
       h("span", { class: "logo-plaque", style: { marginBottom: "18px" } }, h("img", { src: LOGO_SRC, alt: "Full Pack Services", width: "208", height: "120" })),
       h("h1", { style: { fontSize: "22px" } }, premier ? "Choisissez le mot de passe de l'ERP" : "Accès réservé"),
       h("p", { class: "aide", style: { margin: "6px 0 16px" } }, premier
-        ? "Un seul mot de passe, que vous donnerez à toute l'équipe. Il sera demandé une fois sur chaque appareil."
+        ? "Un seul mot de passe, que vous donnerez à toute l'équipe. Il sera demandé à chaque ouverture de l'ERP."
         : "Entrez le mot de passe de l'équipe Full Pack."),
       h("label", { class: "champ", for: "acces-mdp" }, "Mot de passe",
         h("input", { type: "password", id: "acces-mdp", autocomplete: premier ? "new-password" : "current-password", required: true, minlength: premier ? "6" : null, value: etat.acces.saisie || "", oninput: function (ev) { etat.acces.saisie = ev.target.value; } })),
@@ -7611,7 +7694,7 @@
   function lireRoute() {
     var x = (window.location.hash || "").slice(1);
     if (x === "indicateurs") return { vue: "tableau", onglet: "kpi" };
-    if (["commandes", "planning", "atelier", "stocks", "reglages", "nouvelle", "tableau", "objectifs", "assistant"].indexOf(x) !== -1) return { vue: x };
+    if (["commandes", "planning", "atelier", "stocks", "reglages", "nouvelle", "tableau", "objectifs", "assistant", "accueil"].indexOf(x) !== -1) return { vue: x };
     if (x.indexOf("commande-") === 0) return { vue: "commande", id: x.slice(9) };
     return { vue: "tableau" };
   }

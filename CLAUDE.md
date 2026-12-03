@@ -270,6 +270,15 @@ une famille de `FAMILLE_DEF` préremplit format et nombre ; modifier les cotes �
 reste possible (sur mesure, hors standard). Commande : champ `bouteille`. À valider avec le
 gérant, puis à remplacer par les formules du classeur (lot 2).
 
+Accès et accueil : le mot de passe est redemandé à chaque ouverture de l'ERP (la session
+vit en mémoire, rien n'est retenu par l'appareil), puis une page « Bienvenue sur Full Pack
+Services » (`vueAccueil`, aussi sur `#accueil`) montre l'état du jour (commandes en cours, en
+fabrication, à livrer cette semaine, en retard, alertes) et des raccourcis. Tableau de bord
+allégé : 4 indicateurs, un seul graphique d'évolution au choix (CA, commandes, heures), machines
+repliées ; les 5 familles d'indicateurs détaillés sont repliées avec leurs 3 chiffres clés
+visibles, les graphiques d'activité repliés ; « Temps réels » ne liste que les opérations
+mesurées (bouton pour voir les autres).
+
 Famille de produit : liste déroulante des 13 `FAMILLES` (création et étape 1),
 sans saisie libre ; une valeur ancienne reste visible « hors liste ». Facultative.
 
