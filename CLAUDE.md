@@ -259,6 +259,17 @@ une à une à l'étape 2, exclu des moyennes par famille. Le type se change sans
 données. Il est visible dans la liste (filtre), l'en-tête, la fiche de prise de
 commande (deux versions A4), le devis et les feuilles de production.
 
+Commande standard depuis la bouteille : à la création d'une commande classique (et sur
+la fiche, « Cotes depuis la bouteille »), on choisit le format (champenoise, magnum… `BOUTEILLES`)
+et le nombre ; les cotes extérieures et les pièces à débiter (`tableDebit`) se calculent.
+Hypothèse : bouteilles couchées côte à côte, une couche. Longueur = hauteur de bouteille + jeu
+en longueur + 2 parois ; largeur = n × diamètre + (n + 1) jeux + 2 parois ; hauteur = diamètre +
+jeu en hauteur + 2 parois. Jeux, épaisseur et cotes des bouteilles sont des valeurs PROPOSÉES
+(non mesurées), réglables dans Réglages → Standards de coffret (paramètres `std_*`) ; choisir
+une famille de `FAMILLE_DEF` préremplit format et nombre ; modifier les cotes à la main
+reste possible (sur mesure, hors standard). Commande : champ `bouteille`. À valider avec le
+gérant, puis à remplacer par les formules du classeur (lot 2).
+
 Famille de produit : liste déroulante des 13 `FAMILLES` (création et étape 1),
 sans saisie libre ; une valeur ancienne reste visible « hors liste ». Facultative.
 
