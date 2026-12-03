@@ -782,6 +782,83 @@
   .case { display: flex; gap: 8px; align-items: center; font-size: 14px; }
   .recap-cahier dl { margin: 0; display: grid; grid-template-columns: minmax(130px, 220px) 1fr; gap: 6px 14px; }
   @media (max-width: 700px) { .autre-ligne { grid-template-columns: 1fr; } .recap-cahier dl { grid-template-columns: 1fr; } }
+  /* Tableau de bord compact : tout se lit sans défiler. */
+  .tdb .six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1250px) { .tdb .six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .tdb .six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tdb a.carte-kpi { padding: 11px 13px; }
+  .tdb .kpi-nom { font-size: 12.5px; }
+  .tdb .kpi-val { font-size: 25px; margin-top: 3px; }
+  .tdb .kpi-sub { font-size: 12px; margin-top: 3px; }
+  .tdb-entete { margin-bottom: 10px; }
+  .tdb-entete h1 { font-size: 26px; }
+  .tdb-bloc { margin-top: 14px; }
+  .tdb .bloc-tete { margin-bottom: 6px; }
+  .tdb .carte-tdb { padding: 11px 14px; }
+  .tdb .total { font-size: 18px; margin: 0 0 2px; }
+  .tdb .carte-tdb h2 { font-size: 15px; }
+  .tdb details { margin-top: 2px; }
+  .tdb-duo { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; align-items: start; }
+  @media (max-width: 1150px) { .tdb-duo { grid-template-columns: minmax(0, 1fr); } }
+  .tdb-duo .tdb-bloc { margin-top: 0; }
+  .tdb-duo > .carte { margin-top: 0 !important; }
+  .tdb .prod-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 1400px) { .tdb .prod-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tdb .prod-tuiles a { padding: 9px 11px; }
+  .tdb .prod-tuiles .v { font-size: 21px; margin-top: 2px; }
+  .tdb .prod-tuiles .q { font-size: 12px; }
+  .tdb .machines { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; }
+  .tdb .machine { padding: 4px 8px; border-left-width: 4px; display: flex; gap: 6px; align-items: baseline; justify-content: space-between; }
+  .tdb .machine .nom { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tdb .machine .etat { font-size: 10.5px; color: var(--doux); white-space: nowrap; }
+  .tdb-kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; align-items: start; }
+  .tdb-kpi > :not(.kpi-famille) { grid-column: 1 / -1; }
+  .tdb-kpi .kpi-famille { margin-top: 12px; }
+  .tdb-kpi .kpi-grille { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .tdb-kpi .kpi { padding: 10px 12px; }
+  @media (max-width: 1250px) { .tdb-kpi { grid-template-columns: minmax(0, 1fr); } }
+  .tdb-kpi .kpi-grille { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .tdb-kpi .kpi { padding: 8px 10px; gap: 2px; }
+  .tdb-kpi .kpi-valeur { font-size: 22px; }
+  .tdb-kpi .kpi-famille-tete { margin-bottom: 6px; }
+  .tdb-kpi .grille-graphiques { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1500px) { .tdb-kpi .grille-graphiques { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tdb-kpi table th, .tdb-kpi table td { padding-top: 4px; padding-bottom: 4px; }
+  .tdb-entete > div { min-width: 0; max-width: 100%; }
+  .tdb-entete .segments { max-width: 100%; }
+  .sous-onglets { flex-wrap: wrap; }
+  .kpi-tete { flex-wrap: wrap; }
+  @media (max-width: 640px) { .tdb-entete .segments { flex-wrap: wrap; } .tdb-entete .segments button { flex: 1 1 auto; } .tdb-kpi .kpi-grille { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+  .tdb .etiquettes { margin: 2px 0 8px; font-size: 12px; }
+  .tdb .groupe { padding: 8px 12px; }
+  .tdb .groupe h3 { font-size: 14px; }
+  .tdb .ligne-alerte { padding: 6px 0; gap: 4px 10px; }
+  .tdb .ligne-alerte .texte { font-size: 13px; }
+  .tdb .alertes { gap: 8px; }
+  .bandeau-objectifs { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 10px; padding: 9px 14px; border: 1px solid var(--bord); border-radius: 10px; background: var(--carte); text-decoration: none; color: inherit; font-size: 13.5px; }
+  .bandeau-objectifs.tous { border-color: var(--ok-bord); background: var(--ok-pale); }
+  .bandeau-objectifs span { color: var(--doux); flex: 1 1 260px; min-width: 0; }
+  .bandeau-objectifs .aller { flex: none; color: var(--orange-texte); font-weight: 600; }
+  .bandeau-objectifs:hover { border-color: var(--orange); }
+  .mot-equipe { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 12px; background: var(--ok-pale); border: 1px solid var(--ok-bord); margin-bottom: 12px; }
+  .mot-equipe .etoile { font-size: 26px; color: var(--orange); }
+  .objectifs-grille { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 1250px) { .objectifs-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .objectifs-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .objectif-carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+  .objectif-carte.ok { border-color: var(--ok-bord); background: var(--ok-pale); }
+  .objectif-carte .kpi-nom { display: flex; justify-content: space-between; gap: 6px; font-size: 12.5px; color: var(--doux); }
+  .objectif-carte .kpi-val { font-family: var(--titre); font-size: 26px; font-weight: 500; line-height: 1.1; }
+  .objectif-carte .kpi-sub { font-size: 12px; color: var(--doux); }
+  .jauge-objectif { height: 7px; border-radius: 4px; background: var(--neutre-pale); overflow: hidden; margin: 2px 0; }
+  .jauge-objectif span { display: block; height: 100%; border-radius: 4px; background: var(--serie-2); }
+  .objectif-carte.ok .jauge-objectif span { background: var(--statut-bon); }
+  .liste-reussites { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+  .liste-reussites li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.4; }
+  .liste-reussites .etoile { color: var(--orange); font-weight: 700; flex: none; width: 16px; text-align: center; }
+  .liste-reussites a { color: inherit; text-decoration: none; }
+  .liste-reussites a:hover { text-decoration: underline; }
+  .liste-reussites small { display: block; color: var(--pale); font-size: 12px; }
   .quatre-stock { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 800px) { .quatre-stock { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .barre-stock { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin: 16px 0 12px; }
@@ -1129,8 +1206,8 @@
     planZoom: lireLocal("fps-plan-zoom2") || "tout", chronoX: null, chronoZoom: null,
     kpiPeriode: lireLocal("fps-kpi-periode") || "trimestre",
     kpiVue: lireLocal("fps-kpi-vue") || "kpi",
-    tdbPeriode: ["semaine", "mois", "annee", "perso"].indexOf(lireLocal("fps-tdb-periode")) !== -1 ? lireLocal("fps-tdb-periode") : "mois",
-    tdbDu: lireLocal("fps-tdb-du") || "", tdbAu: lireLocal("fps-tdb-au") || "",
+    tdbPeriode: ["semaine", "mois", "trimestre", "annee", "perso"].indexOf(lireLocal("fps-tdb-periode")) !== -1 ? lireLocal("fps-tdb-periode") : "mois",
+    tdbDu: lireLocal("fps-tdb-du") || "", tdbAu: lireLocal("fps-tdb-au") || "", tdbOnglet: "ensemble",
     acces: { charge: false, doc: null, proprietaire: null, erreur: null },
     demandes: [], opNouv: { reglage: "5", nb: "1" },
     chat: (function () { try { var c = JSON.parse(lireLocal("fps-chat") || "[]"); return Array.isArray(c) ? c.filter(function (m) { return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"; }) : []; } catch (e) { return []; } })(),
@@ -2027,7 +2104,7 @@
     t.className = erreur ? "toast erreur" : "toast";
     t.hidden = false;
     window.clearTimeout(minuteurToast);
-    minuteurToast = window.setTimeout(function () { t.hidden = true; }, erreur ? 5200 : 2200);
+    minuteurToast = window.setTimeout(function () { t.hidden = true; }, erreur ? 5200 : /★/.test(texte) ? 5200 : 2200);
   }
 
   // ===================================================================
@@ -2315,7 +2392,7 @@
   var ICONES = {
     tableau: "M3 3h6v7H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 12h6v5H3z",
     commandes: "M7 5h10M7 10h10M7 15h10M3 5h.01M3 10h.01M3 15h.01",
-    indicateurs: "M3 17h14M5 14v-4M9 14V5M13 14V9M17 14V3",
+    objectifs: "M10 2.5l2.3 4.8 5.2.7-3.8 3.7.9 5.2L10 14.4l-4.6 2.5.9-5.2L2.5 8l5.2-.7z",
     planning: "M3 5h14v12H3zM3 9h14M7 3v4M13 3v4M6 12h3M6 15h5",
     assistant: "M3 4h14v10H8l-4 3v-3H3zM7 8h6M7 11h4",
     atelier: "M4 16l6-6M9 4l7 7M12 3l5 5-3 3-5-5zM3 17l2-2",
@@ -2329,7 +2406,7 @@
     var v = etat.route.vue;
     var actif = v === "commande" || v === "nouvelle" ? "commandes" : v;
     var enFab = etat.commandes.filter(function (c) { return active(c) && c.etape === 5; }).length;
-    [["tableau", "Tableau de bord"], ["indicateurs", "Indicateurs"], ["commandes", "Commandes"], ["planning", "Planning"], ["atelier", "Atelier"], ["stocks", "Stocks"], ["assistant", "Assistant"], ["reglages", "Réglages"]].forEach(function (o) {
+    [["tableau", "Tableau de bord"], ["objectifs", "Objectifs"], ["commandes", "Commandes"], ["planning", "Planning"], ["atelier", "Atelier"], ["stocks", "Stocks"], ["assistant", "Assistant"], ["reglages", "Réglages"]].forEach(function (o) {
       nav.appendChild(h("a", { href: "#" + o[0], "aria-current": actif === o[0] ? "page" : null },
         s("svg", { viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, s("path", { d: ICONES[o[0]] })),
         o[1],
@@ -2367,7 +2444,7 @@
       var v = etat.route.vue;
       if (v === "commandes") vueCommandes(contenu);
       else if (v === "planning") vuePlanning(contenu);
-      else if (v === "indicateurs") vueIndicateurs(contenu);
+      else if (v === "objectifs") vueObjectifs(contenu);
       else if (v === "assistant") vueAssistant(contenu);
       else if (v === "atelier") vueAtelier(contenu);
       else if (v === "stocks") vueStocks(contenu);
@@ -2404,7 +2481,7 @@
   // depuis les commandes, les pointages, le planning et les stocks.
   // ===================================================================
 
-  var PERIODES_TDB = [["semaine", "Semaine"], ["mois", "Mois"], ["annee", "Année"], ["perso", "Personnalisée"]];
+  var PERIODES_TDB = [["semaine", "Semaine"], ["mois", "Mois"], ["trimestre", "3 mois"], ["annee", "Année"], ["perso", "Personnalisée"]];
   var fmtMoisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short" });
   var fmtJourCourt = new Intl.DateTimeFormat("fr-FR", { weekday: "short" });
   var fmtJourMois = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
@@ -2441,6 +2518,11 @@
       for (var i = 0; i < 7; i++) { var d = ajouterJours(l, i); tranche(d, ajouterJours(d, 1), majuscule(sansPoint(fmtJourCourt.format(d))), majuscule(fmtSemaine.format(d))); }
       p.debut = l; p.fin = ajouterJours(l, 7); p.precDebut = ajouterJours(l, -7); p.precFin = l;
       p.nom = "la semaine " + numeroSemaine(auj); p.precedent = "semaine précédente";
+    } else if (cle === "trimestre") {
+      p.debut = ajouterJours(auj, -90); p.fin = ajouterJours(auj, 1);
+      parSemaines(p.debut, p.fin);
+      p.precDebut = ajouterJours(p.debut, -91); p.precFin = p.debut;
+      p.nom = "les 3 derniers mois"; p.precedent = "3 mois précédents";
     } else if (cle === "annee") {
       p.debut = debutMois(auj.getFullYear(), auj.getMonth() - 11); p.fin = debutMois(auj.getFullYear(), auj.getMonth() + 1);
       parMois(p.debut, p.fin);
@@ -2521,7 +2603,7 @@
   function heuresC(c) { return formater(Math.round(c / 600), 1, 0) + FINE + "h"; }
 
   function svgCourbe(labels, valeurs, fmt, nomSerie) {
-    var W = 640, H = 230, g = 40, b = 26, haut = 22;
+    var W = 640, H = 170, g = 40, b = 26, haut = 22;
     var max = Math.max.apply(null, valeurs) * 1.12 || 1;
     var x = function (i) { return g + (i + 0.5) * ((W - g - 10) / labels.length); };
     var y = function (v) { return H - b - (v / max) * (H - b - haut); };
@@ -2553,7 +2635,7 @@
   }
 
   function svgColonnes(labels, valeurs) {
-    var W = 640, H = 230, g = 30, b = 26, haut = 22;
+    var W = 640, H = 170, g = 30, b = 26, haut = 22;
     var max = Math.max.apply(null, valeurs) * 1.15 || 1;
     var pas = (W - g - 6) / labels.length, larg = Math.min(26, pas * 0.56);
     var kids = [s("line", { class: "axe", x1: g, x2: W, y1: H - b, y2: H - b })];
@@ -2567,7 +2649,7 @@
   }
 
   function svgGroupes(labels, prevu, reel) {
-    var W = 640, H = 230, g = 30, b = 26, haut = 18;
+    var W = 640, H = 170, g = 30, b = 26, haut = 18;
     var max = Math.max.apply(null, prevu.concat(reel)) * 1.12 || 1;
     var pas = (W - g - 6) / labels.length, larg = Math.min(16, pas * 0.34);
     var kids = [s("line", { class: "axe", x1: g, x2: W, y1: H - b, y2: H - b })];
@@ -2676,28 +2758,14 @@
     return groupes;
   }
 
-  function vueTableau(racine) {
+  function corpsEnsemble(racine, p) {
     var cmds = etat.commandes;
     var auj = jourCalendaire(new Date());
-    var p = periodeTdb();
     var sr = seriesTdb(p);
+    var rk = indicateurs(p.debut, p.fin);
     var libelles = p.tranches.map(function (t) { return { label: t.label, titre: t.titre }; });
     var somme = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
     var ca = somme(sr.ca), nbCmd = somme(sr.cmd), prevuT = somme(sr.prevu), reelT = somme(sr.reel);
-
-    // En-tête : logo, titre, période
-    var dates = h("div", { class: "dates", id: "tdb-dates", hidden: etat.tdbPeriode !== "perso" },
-      h("label", null, "Du", h("input", { type: "date", id: "tdb-du", value: etat.tdbDu, onchange: function (ev) { etat.tdbDu = ev.target.value; ecrireLocal("fps-tdb-du", etat.tdbDu); rendre(); } })),
-      h("label", null, "Au", h("input", { type: "date", id: "tdb-au", value: etat.tdbAu, onchange: function (ev) { etat.tdbAu = ev.target.value; ecrireLocal("fps-tdb-au", etat.tdbAu); rendre(); } })),
-      p.erreur ? h("span", { class: "erreur", id: "tdb-erreur" }, "La date de début est après la date de fin.") : null);
-    var tete = h("div", { class: "tdb-entete" },
-      h("div", { class: "tdb-marque" },
-        h("div", { class: "tdb-plaque" }, h("img", { alt: "Full Pack Services", width: "208", height: "120", src: LOGO_SRC })),
-        h("div", null, h("h1", null, "Tableau de bord"), h("p", { class: "sous-titre" }, "L'atelier et les affaires en un coup d'œil · semaine " + numeroSemaine(auj)))),
-      h("div", null,
-        h("div", { class: "segments", role: "group", "aria-label": "Période" }, PERIODES_TDB.map(function (o) {
-          return bouton(o[1], function () { etat.tdbPeriode = o[0]; ecrireLocal("fps-tdb-periode", o[0]); rendre(); }, { presse: etat.tdbPeriode === o[0], ecriture: false, id: "tdb-p-" + o[0] });
-        })), dates));
 
     // Indicateurs principaux
     var actives = cmds.filter(active);
@@ -2710,16 +2778,18 @@
     var pire = retards.reduce(function (m, c) { return Math.max(m, ecartJours(dateDe(c.echeance), auj)); }, 0);
     var variation = sr.caPrec > 0 ? Math.round(((ca - sr.caPrec) * 100) / sr.caPrec) : null;
     var margePm = sr.margePrix ? Math.round((sr.margeEuros * 1000) / sr.margePrix) : null;
-    var kpis = h("section", { class: "tdb-bloc", "aria-label": "Indicateurs principaux" }, h("div", { class: "quatre" },
+    var kpis = h("section", { class: "tdb-bloc", "aria-label": "Indicateurs principaux" }, h("div", { class: "six" },
       carteKpiTdb("#indicateurs", "Chiffre d'affaires", "HT facturé", eurosRonds(ca),
         variation === null ? (ca ? "Rien de facturé sur la " + p.precedent : "Aucune commande facturée sur la période") : (variation >= 0 ? "+" : "−") + Math.abs(variation) + " % par rapport au " + p.precedent, false, "tdb-kpi-ca"),
       carteKpiTdb("#commandes", "Commandes en cours", "aujourd'hui", String(actives.length), enFab + " en fabrication · " + devis + " devis en attente", false, "tdb-kpi-cours"),
       carteKpiTdb("#commandes", "Commandes en retard", "à traiter", String(nbRetard), nbRetard ? (retards.length ? "dont " + retards.length + " livraison" + (retards.length > 1 ? "s" : "") + " dépassée" + (retards.length > 1 ? "s" : "") + ", jusqu'à " + pire + " jour" + (pire > 1 ? "s" : "") : "d'après le planning") : "Aucune commande en retard", nbRetard > 0, "tdb-kpi-retard"),
       carteKpiTdb("#indicateurs", "Marge estimée", "sur la période", margePm === null ? "—" : pourMille(margePm),
-        margePm === null ? "Aucune commande acceptée reçue sur la période" : eurosRonds(sr.margeEuros) + " de marge prévue au chiffrage · " + sr.nbMarge + " commande" + (sr.nbMarge > 1 ? "s" : ""), false, "tdb-kpi-marge")));
+        margePm === null ? "Aucune commande acceptée reçue sur la période" : eurosRonds(sr.margeEuros) + " de marge prévue au chiffrage · " + sr.nbMarge + " commande" + (sr.nbMarge > 1 ? "s" : ""), false, "tdb-kpi-marge"),
+      carteKpiTdb("#objectifs", "Dans le temps prévu", "opérations", txtPct(rk.dansTemps), rk.opsDansTemps + " sur " + rk.opsTerminees + " terminées", false, "tdb-kpi-temps"),
+      carteKpiTdb("#objectifs", "Livraisons à l'heure", "sur la période", txtPct(rk.otd), rk.nbLivrees + " livraison" + (rk.nbLivrees > 1 ? "s" : ""), false, "tdb-kpi-otd")));
 
     // Évolution
-    var vide = function (texte) { return h("p", { class: "vide", style: { padding: "34px 0", textAlign: "center" } }, texte); };
+    var vide = function (texte) { return h("p", { class: "vide", style: { padding: "22px 0", textAlign: "center" } }, texte); };
     var eurosSerie = sr.ca.map(function (c) { return c / 100; });
     var heuresPrevu = sr.prevu.map(function (c) { return c / 6000; }), heuresReel = sr.reel.map(function (c) { return c / 6000; });
     var evolution = h("section", { class: "tdb-bloc", "aria-label": "Évolution de l'activité" },
@@ -2740,8 +2810,7 @@
           h("div", { class: "total tn" }, heuresC(reelT) + " réalisées sur " + heuresC(prevuT)),
           h("div", { class: "legende" }, h("span", null, h("i", { style: { background: "var(--serie-1)" } }), "Prévue"), h("span", null, h("i", { style: { background: "var(--serie-2)" } }), "Réalisée")),
           prevuT ? svgGroupes(libelles, heuresPrevu, heuresReel) : vide("Aucune opération terminée sur la période."),
-          h("p", { class: "aide" }, "Opérations terminées : temps prévu contre temps pointé."),
-          h("details", null, h("summary", null, "Voir les chiffres"), tableauSimple(["Période", "Prévu", "Réalisé"], p.tranches.map(function (t, i) { return [t.titre, heuresC(sr.prevu[i]), heuresC(sr.reel[i])]; }))))));
+          h("details", null, h("summary", null, "Voir les chiffres · opérations terminées, temps prévu contre pointé"), tableauSimple(["Période", "Prévu", "Réalisé"], p.tranches.map(function (t, i) { return [t.titre, heuresC(sr.prevu[i]), heuresC(sr.reel[i])]; }))))));
 
     // Suivi de la production
     var travaux = travauxAtelier(), charges = {};
@@ -2774,9 +2843,8 @@
         h("span", { style: { "--c": "var(--serie-2)" } }, "Occupée · " + nbMach.production), h("span", { style: { "--c": "var(--statut-bon)" } }, "Disponible · " + nbMach.disponible),
         h("span", { style: { "--c": "var(--statut-juste)" } }, "En maintenance · " + nbMach.maintenance), h("span", { style: { "--c": "var(--pale)" } }, "À l'arrêt · " + nbMach.arret)),
       machines.length ? h("div", { class: "machines", id: "tdb-machines" }, machines.map(function (m) {
-        var detail = STATUTS_MACHINE[m.statut].nom;
-        if (m.statut === "production" && m.enCours[0]) detail += " · " + m.enCours[0].cmd.numero + "-" + m.enCours[0].ligne.piece.code;
-        return h("a", { class: "machine " + classeMach[m.statut], href: "#atelier", dataset: { machine: m.centre.id } }, h("div", { class: "nom" }, m.centre.nom), h("div", { class: "etat" }, detail));
+        var detail = m.statut === "production" && m.enCours[0] ? m.enCours[0].cmd.numero : m.statut === "disponible" ? "" : STATUTS_MACHINE[m.statut].nom;
+        return h("a", { class: "machine " + classeMach[m.statut], href: "#atelier", dataset: { machine: m.centre.id }, title: m.centre.nom + " · " + STATUTS_MACHINE[m.statut].nom }, h("span", { class: "nom" }, m.centre.nom), detail ? h("span", { class: "etat" }, detail) : null);
       })) : h("p", { class: "vide" }, "Aucune machine : créez les centres de travail dans Réglages."));
     var production = h("section", { class: "tdb-bloc", "aria-label": "Suivi de la production" },
       h("div", { class: "bloc-tete" }, h("h2", null, "Suivi de la production"), h("p", { class: "aide" }, "Ordres de fabrication et machines, à l'instant")), tuilesProd, carteMach);
@@ -2788,13 +2856,203 @@
       h("div", { class: "bloc-tete" }, h("h2", null, "Alertes"), h("p", { class: "aide" }, "Ce qui demande une décision aujourd'hui")),
       groupes.length ? h("div", { class: "alertes", id: "tdb-alertes" }, groupes.map(function (g) {
         return h("div", { class: "groupe", id: g.id }, h("h3", null, g.titre + " ", h("span", { class: "pastille-tdb " + g.genre }, g.icone + " " + (g.n !== null ? g.n + " · " : "") + etiquette[g.genre])),
-          g.lignes.slice(0, 6).map(function (l) {
+          g.lignes.slice(0, 2).map(function (l) {
             return h("div", { class: "ligne-alerte" }, h("div", { class: "texte" }, l.titre, h("small", null, l.detail)), l.lien ? h("a", { class: "ouvrir", href: l.lien.href }, l.lien.texte) : null);
-          }), g.lignes.length > 6 ? h("p", { class: "aide", style: { marginTop: "6px" } }, "… et " + (g.lignes.length - 6) + " autre" + (g.lignes.length - 6 > 1 ? "s" : "") + ".") : null);
+          }), g.lignes.length > 2 ? h("p", { class: "aide", style: { marginTop: "4px" } }, "… et " + (g.lignes.length - 2) + " autre" + (g.lignes.length - 2 > 1 ? "s" : "") + ".") : null);
       })) : h("div", { class: "carte vide", id: "tdb-aucune-alerte" }, "Rien ne demande de décision aujourd'hui."));
 
-    racine.appendChild(h("div", { class: "tdb" }, tete, kpis, evolution, production, alertes,
-      h("p", { class: "tdb-pied" }, "Chaque chiffre est calculé depuis les commandes, les pointages, le planning et les stocks de l'ERP. La production compare, sur les opérations terminées, le temps prévu au temps réellement pointé.")));
+    var objectifs = bandeauObjectifs(rk);
+    racine.appendChild(kpis); racine.appendChild(objectifs); racine.appendChild(evolution);
+    racine.appendChild(h("div", { class: "tdb-duo" }, production, alertes));
+  }
+
+
+  // ===================================================================
+  // Objectifs : ce que l'équipe réussit. Une opération terminée dans le temps prévu (ou dans l'objectif de
+  // temps fixé), une commande fabriquée dans le temps, une livraison à l'heure : un message, jamais un reproche.
+  // ===================================================================
+
+  // Temps de référence d'une ligne de travail, en centièmes de minute : l'objectif s'il est fixé, sinon le
+  // temps unitaire du catalogue ; le réglage s'ajoute sur la première ligne de l'opération.
+  function referenceLigneC(l) {
+    var obj = versEchelle(l.op.objectifMin, 2);
+    var u = obj !== null ? obj : (versEchelle(l.op.tempsUnitaireMin, 2) || 0);
+    return l.reglage + u * l.quantite * l.n;
+  }
+
+  function finDe(pointages) {
+    var fin = null;
+    pointages.forEach(function (pt) { if (pt.fin) { var x = Date.parse(pt.fin); if (!isNaN(x) && (fin === null || x > fin)) fin = x; } });
+    return fin;
+  }
+
+  // Opérations terminées dans la période, avec leur réel contre leur référence.
+  function evenementsOps(debut, fin) {
+    var d0 = debut.getTime(), d1 = fin ? fin.getTime() : Date.now() + JOUR_MS, ev = [];
+    etat.commandes.forEach(function (c) {
+      if (c.perdue) return;
+      lignesTravail(c).forEach(function (l) {
+        var su = suiviLigne(c, l.piece, l.op, l.quantite);
+        if (su.statut !== "terminee" || !su.reel) return;
+        var f = finDe(su.pointages);
+        if (f === null || f < d0 || f >= d1) return;
+        var qui = [];
+        su.pointages.forEach(function (pt) { if (pt.operateur && qui.indexOf(pt.operateur) === -1) qui.push(pt.operateur); });
+        var ref = referenceLigneC(l);
+        ev.push({ cmd: c, ligne: l, reel: su.reel, ref: ref, dansTemps: su.reel <= ref, quand: f, qui: qui });
+      });
+    });
+    return ev;
+  }
+
+  function nomsEn(liste) {
+    if (!liste.length) return "L'équipe";
+    if (liste.length === 1) return liste[0];
+    return liste.slice(0, -1).join(", ") + " et " + liste[liste.length - 1];
+  }
+
+  // Les réussites de la période, les plus récentes d'abord.
+  function reussites(debut, fin) {
+    var d0 = debut.getTime(), d1 = fin ? fin.getTime() : Date.now() + JOUR_MS, res = [];
+    evenementsOps(debut, fin).forEach(function (e) {
+      if (!e.dansTemps) return;
+      var gain = e.ref - e.reel;
+      res.push({ genre: "operation", quand: e.quand, cmd: e.cmd, qui: e.qui,
+        texte: nomsEn(e.qui) + " : " + e.ligne.op.nom + " de " + e.cmd.numero + " (" + e.ligne.piece.code + ") en " + minutes(e.reel) + " pour " + minutes(e.ref) + " prévues" + (gain >= 600 ? ", " + minutes(gain) + " d'avance." : ".") });
+    });
+    etat.commandes.forEach(function (c) {
+      if (c.perdue) return;
+      var lignes = lignesTravail(c);
+      if (lignes.length) {
+        var reel = 0, prevu = 0, tout = true, pts = [];
+        lignes.forEach(function (l) { var su = suiviLigne(c, l.piece, l.op, l.quantite); if (su.statut !== "terminee") tout = false; reel += su.reel; prevu += l.prevu; pts = pts.concat(su.pointages); });
+        var f = finDe(pts);
+        if (tout && f !== null && f >= d0 && f < d1 && reel > 0 && reel <= prevu) {
+          res.push({ genre: "commande", quand: f, cmd: c, qui: [], texte: c.numero + " (" + (c.client || "") + ") : fabriquée en " + duree(reel) + " pour " + duree(prevu) + " prévues." });
+        }
+      }
+      if (c.livreeLe && c.echeance) {
+        var lv = Date.parse(c.livreeLe);
+        if (!isNaN(lv) && lv >= d0 && lv < d1) {
+          var avance = ecartJours(jourCalendaire(new Date(lv)), dateDe(c.echeance));
+          if (avance >= 0) res.push({ genre: "livraison", quand: lv, cmd: c, qui: [], texte: c.numero + " (" + (c.client || "") + ") : livrée à l'heure" + (avance > 0 ? ", " + avance + " jour" + (avance > 1 ? "s" : "") + " d'avance." : ", le jour promis.") });
+        }
+      }
+    });
+    return res.sort(function (a, b) { return b.quand - a.quand; });
+  }
+
+  // Message affiché quand un pointage se termine : l'opérateur sait tout de suite si c'est dans le temps.
+  function messageBravoPointage(l, pt, quantite) {
+    var debut = Date.parse(pt.debut);
+    if (isNaN(debut) || !(quantite > 0)) return "";
+    var reelC = Math.round((Date.now() - debut) / 600);
+    var obj = versEchelle(l.op.objectifMin, 2);
+    var u = obj !== null ? obj : (versEchelle(l.op.tempsUnitaireMin, 2) || 0);
+    var premier = !etat.pointages.some(function (x) { return x.fin && x.id !== pt.id && x.commandeId === pt.commandeId && x.operationId === pt.operationId; });
+    var ref = (premier ? (versEchelle(l.op.tempsReglageMin, 2) || 0) : 0) + u * quantite * l.n;
+    if (!(ref > 0) || reelC > ref) return "";
+    return "★ Bravo ! " + minutes(reelC) + " pour " + minutes(ref) + " prévues.";
+  }
+
+  // Les cinq objectifs de l'équipe, avec l'état de chacun.
+  function objectifsEquipe(r) {
+    var def = [["dansTemps", "Opérations dans le temps prévu", r.dansTemps, r.opsDansTemps + " sur " + r.opsTerminees + " terminées"],
+      ["otd", "Livraisons à l'heure", r.otd, r.nbLivrees + " livraison" + (r.nbLivrees > 1 ? "s" : "")],
+      ["productivite", "Productivité", r.productivite, "temps prévu ÷ temps pointé"],
+      ["rebut", "Taux de rebut", r.rebut, grouper(r.rebutees) + " pièces rebutées"],
+      ["marge", "Marge réelle moyenne", r.marge, r.nbBilans + " bilan" + (r.nbBilans > 1 ? "s" : "")]];
+    return def.map(function (d) {
+      var o = objectifKpi(d[0]), e = d[2] === null || d[2] === undefined ? null : etatKpi(d[2], o);
+      return { cle: d[0], nom: d[1], valeur: d[2], detail: d[3], objectif: o, etat: e };
+    });
+  }
+
+  function bandeauObjectifs(r) {
+    var os = objectifsEquipe(r), mesures = os.filter(function (o) { return o.etat; }), atteints = mesures.filter(function (o) { return o.etat.genre === "ok"; }).length;
+    var rs = reussites(debutPeriode("mois"), null);
+    return h("a", { class: "bandeau-objectifs" + (mesures.length && atteints === mesures.length ? " tous" : ""), href: "#objectifs", id: "tdb-objectifs" },
+      h("strong", null, mesures.length ? "Objectifs : " + atteints + " sur " + mesures.length + " atteints" : "Objectifs : pas encore de mesure"),
+      h("span", null, rs.length ? "★ " + rs[0].texte : "Les réussites de l'équipe s'afficheront ici dès les premières opérations terminées dans le temps."),
+      h("span", { class: "aller" }, "Voir les objectifs →"));
+  }
+
+  function vueObjectifs(racine) {
+    var p = periodeTdb();
+    var r = indicateurs(p.debut, p.fin);
+    var os = objectifsEquipe(r);
+    var liste = reussites(p.debut, p.fin);
+    var ops = liste.filter(function (x) { return x.genre === "operation"; });
+    var parPersonne = {};
+    ops.forEach(function (x) { x.qui.forEach(function (n) { parPersonne[n] = (parPersonne[n] || 0) + 1; }); });
+    var personnes = Object.keys(parPersonne).sort(function (a, b) { return parPersonne[b] - parPersonne[a] || a.localeCompare(b, "fr"); });
+    var dates = h("div", { class: "dates", id: "tdb-dates", hidden: etat.tdbPeriode !== "perso" },
+      h("label", null, "Du", h("input", { type: "date", id: "tdb-du", value: etat.tdbDu, onchange: function (ev) { etat.tdbDu = ev.target.value; ecrireLocal("fps-tdb-du", etat.tdbDu); rendre(); } })),
+      h("label", null, "Au", h("input", { type: "date", id: "tdb-au", value: etat.tdbAu, onchange: function (ev) { etat.tdbAu = ev.target.value; ecrireLocal("fps-tdb-au", etat.tdbAu); rendre(); } })),
+      p.erreur ? h("span", { class: "erreur", id: "tdb-erreur" }, "La date de début est après la date de fin.") : null);
+    racine.appendChild(h("div", { class: "tdb-entete" },
+      h("div", null, h("h1", null, "Objectifs"), h("p", { class: "sous-titre" }, "Ce que l'équipe réussit : opérations dans le temps prévu, commandes livrées à l'heure")),
+      h("div", null, h("div", { class: "segments", role: "group", "aria-label": "Période" }, PERIODES_TDB.map(function (o) {
+        return bouton(o[1], function () { etat.tdbPeriode = o[0]; ecrireLocal("fps-tdb-periode", o[0]); rendre(); }, { presse: etat.tdbPeriode === o[0], ecriture: false, id: "tdb-p-" + o[0] });
+      })), dates)));
+
+    var mesures = os.filter(function (o) { return o.etat; }), atteints = mesures.filter(function (o) { return o.etat.genre === "ok"; }).length;
+    var mot = !r.opsTerminees && !r.nbLivrees ? "Rien de terminé sur « " + p.nom + " » : les réussites apparaîtront dès que des opérations seront pointées."
+      : ops.length ? "Bravo à l'équipe : " + ops.length + " opération" + (ops.length > 1 ? "s" : "") + " terminée" + (ops.length > 1 ? "s" : "") + " dans le temps prévu sur " + p.nom + (r.dansTemps !== null ? " (" + txtPct(r.dansTemps) + " des opérations terminées)." : ".")
+      : "Pas encore d'opération terminée dans le temps prévu sur " + p.nom + " : c'est le bon moment pour viser le prochain objectif.";
+    racine.appendChild(h("div", { class: "mot-equipe", id: "mot-equipe" }, h("span", { class: "etoile", "aria-hidden": "true" }, "★"), h("div", null, h("strong", null, mot), mesures.length ? h("div", { class: "aide" }, atteints + " objectif" + (atteints > 1 ? "s" : "") + " atteint" + (atteints > 1 ? "s" : "") + " sur " + mesures.length + ".") : null)));
+
+    racine.appendChild(h("div", { class: "objectifs-grille", id: "objectifs-equipe" }, os.map(function (o) {
+      var e = o.etat, genre = e ? e.genre : "neutre", sens = o.objectif ? o.objectif.sens : "min";
+      var cible = o.objectif ? o.objectif.v : null, pcJauge = o.valeur === null || cible === null ? 0 : Math.max(0, Math.min(100, sens === "max" ? Math.round((cible * 100) / Math.max(o.valeur, cible || 1)) : Math.round((o.valeur * 100) / (cible || 1))));
+      var message = !e ? "Pas encore de mesure" : genre === "ok" ? "Objectif atteint : bravo !" : genre === "attente" ? "Tout proche de l'objectif" : "À portée avec un petit effort";
+      return h("div", { class: "objectif-carte " + genre, dataset: { objectif: o.cle } },
+        h("div", { class: "kpi-nom" }, h("span", null, o.nom), e ? pastille(genre, genre === "ok" ? "✓ Atteint" : genre === "attente" ? "△ Proche" : "À viser") : null),
+        h("div", { class: "kpi-val tn" }, txtPct(o.valeur)),
+        h("div", { class: "jauge-objectif", "aria-hidden": "true" }, h("span", { style: { width: pcJauge + "%" } })),
+        h("div", { class: "kpi-sub" }, message + (o.objectif ? " · " + texteObjectif(o.objectif).replace("Objectif : ", "objectif ") : "")),
+        h("div", { class: "kpi-sub" }, o.detail));
+    })));
+
+    var feed = liste.slice(0, 10);
+    racine.appendChild(h("div", { class: "tdb-duo" },
+      h("section", { class: "carte-tdb", id: "reussites" }, h("h2", { style: { margin: "0 0 8px" } }, "Les dernières réussites"),
+        feed.length ? h("ul", { class: "liste-reussites" }, feed.map(function (x) {
+          return h("li", { dataset: { genre: x.genre } }, h("span", { class: "etoile", "aria-hidden": "true" }, x.genre === "livraison" ? "✔" : x.genre === "commande" ? "★" : "✓"),
+            h("div", null, h("a", { href: "#commande-" + x.cmd.id }, x.texte), h("small", null, fmtJourMois.format(new Date(x.quand)))));
+        })) : h("p", { class: "vide" }, "Aucune réussite sur la période. Une opération terminée dans le temps prévu, une commande livrée à l'heure : elles s'afficheront ici.")),
+      h("section", { class: "carte-tdb", id: "reussites-personnes" }, h("h2", { style: { margin: "0 0 8px" } }, "Opérations dans le temps, par personne"),
+        personnes.length ? h("ul", { class: "liste-reussites" }, personnes.map(function (n) {
+          return h("li", null, h("span", { class: "etoile", "aria-hidden": "true" }, "★"), h("div", null, h("strong", null, n), " : " + parPersonne[n] + " opération" + (parPersonne[n] > 1 ? "s" : "") + " dans le temps"));
+        })) : h("p", { class: "vide" }, "Personne n'a encore terminé d'opération dans le temps sur la période."),
+        h("p", { class: "aide", style: { marginTop: "10px" } }, "Le temps de référence est le temps prévu, ou l'objectif de temps fixé dans Tableau de bord → Temps réels. Les seuils de l'équipe se règlent dans Tableau de bord → Indicateurs détaillés → Modifier les objectifs. Le message « Bravo » s'affiche aussi sur la tablette quand un pointage se termine dans le temps."))));
+  }
+
+  // Un seul volet pour le suivi : vue d'ensemble, indicateurs détaillés, temps réels. Une seule période.
+  function vueTableau(racine) {
+    var auj = jourCalendaire(new Date());
+    var onglet = ["ensemble", "kpi", "temps"].indexOf(etat.tdbOnglet) !== -1 ? etat.tdbOnglet : "ensemble";
+    var p = periodeTdb();
+    var dates = h("div", { class: "dates", id: "tdb-dates", hidden: etat.tdbPeriode !== "perso" },
+      h("label", null, "Du", h("input", { type: "date", id: "tdb-du", value: etat.tdbDu, onchange: function (ev) { etat.tdbDu = ev.target.value; ecrireLocal("fps-tdb-du", etat.tdbDu); rendre(); } })),
+      h("label", null, "Au", h("input", { type: "date", id: "tdb-au", value: etat.tdbAu, onchange: function (ev) { etat.tdbAu = ev.target.value; ecrireLocal("fps-tdb-au", etat.tdbAu); rendre(); } })),
+      p.erreur ? h("span", { class: "erreur", id: "tdb-erreur" }, "La date de début est après la date de fin.") : null);
+    var sousTitres = { ensemble: "L'atelier et les affaires en un coup d'œil", kpi: "Les chiffres qui pilotent l'entreprise, avec leur calcul et leur objectif", temps: "Ce que l'atelier met vraiment, pour chiffrer juste et repérer les prestations trop longues" };
+    racine.appendChild(h("div", { class: "tdb-entete" },
+      h("div", null, h("h1", null, "Tableau de bord"), h("p", { class: "sous-titre" }, sousTitres[onglet] + " · semaine " + numeroSemaine(auj))),
+      onglet === "temps" ? null : h("div", null,
+        h("div", { class: "segments", role: "group", "aria-label": "Période" }, PERIODES_TDB.map(function (o) {
+          return bouton(o[1], function () { etat.tdbPeriode = o[0]; ecrireLocal("fps-tdb-periode", o[0]); rendre(); }, { presse: etat.tdbPeriode === o[0], ecriture: false, id: "tdb-p-" + o[0] });
+        })), dates)));
+    racine.appendChild(h("div", { class: "sous-onglets", role: "group", "aria-label": "Vue du tableau de bord" },
+      bouton("Vue d'ensemble", function () { etat.tdbOnglet = "ensemble"; ecrireLocal("fps-tdb-onglet", "ensemble"); rendre(); }, { presse: onglet === "ensemble", ecriture: false, id: "onglet-ensemble" }),
+      bouton("Indicateurs détaillés", function () { etat.tdbOnglet = "kpi"; ecrireLocal("fps-tdb-onglet", "kpi"); rendre(); }, { presse: onglet === "kpi", ecriture: false, id: "onglet-kpi" }),
+      bouton("Temps réels et objectifs de temps", function () { etat.tdbOnglet = "temps"; ecrireLocal("fps-tdb-onglet", "temps"); rendre(); }, { presse: onglet === "temps", ecriture: false, id: "onglet-temps" })));
+    var corps = h("div", { class: "tdb" + (onglet === "kpi" ? " tdb-kpi" : "") });
+    if (onglet === "temps") vueTempsReels(corps);
+    else if (onglet === "kpi") corpsIndicateurs(corps, p);
+    else corpsEnsemble(corps, p);
+    racine.appendChild(corps);
   }
 
   // Graphiques d'activité (étapes, temps prévu et réel, marges, clients), sous les indicateurs.
@@ -3827,7 +4085,8 @@
         bouton("Valider", function () {
           var q = Math.max(0, Math.floor(Number(etat.fin.quantite)) || 0);
           etat.fin = null;
-          ecrire("pointages/" + pt.id, { fin: maintenant(), quantite: q }, l.op.nom + " : " + q + " pièces enregistrées");
+          var bravo = messageBravoPointage(l, pt, q);
+          ecrire("pointages/" + pt.id, { fin: maintenant(), quantite: q }, l.op.nom + " : " + q + " pièces enregistrées" + (bravo ? " " + bravo : ""));
         }, { classe: "principal grand" })));
   }
 
@@ -5198,7 +5457,8 @@
     charge: { sens: "plage", v: 80, v2: 100 },
     rebut: { sens: "max", v: 3 },
     conformite: { sens: "min", v: 98 },
-    marge: { sens: "min", v: 30 }
+    marge: { sens: "min", v: 30 },
+    dansTemps: { sens: "min", v: 80 }
   };
 
   function debutPeriode(cle) {
@@ -5212,7 +5472,7 @@
   function dansPeriode(iso, debut) {
     if (!iso) return false;
     var t = Date.parse(iso);
-    return !isNaN(t) && t >= debut.getTime() && t <= Date.now() + JOUR_MS;
+    return !isNaN(t) && t >= debut.getTime() && (FIN_KPI ? t < FIN_KPI.getTime() : t <= Date.now() + JOUR_MS);
   }
 
   function moyenne(liste) { return liste.length ? liste.reduce(function (a, b) { return a + b; }, 0) / liste.length : null; }
@@ -5250,8 +5510,11 @@
     return "Objectif : entre " + formater(Math.round(o.v * 10), 1, 0) + " et " + formater(Math.round(o.v2 * 10), 1, 0) + FINE + "%";
   }
 
-  function indicateurs(periode) {
-    var debut = debutPeriode(periode);
+  // fin : borne haute exclusive facultative (période libre) ; sans elle, jusqu'à maintenant.
+  var FIN_KPI = null;
+  function indicateurs(periode, fin) {
+    var debut = periode instanceof Date ? periode : debutPeriode(periode);
+    FIN_KPI = fin || null;
     var cmds = etat.commandes;
     var auj = jourCalendaire(new Date());
     var r = {};
@@ -5295,7 +5558,8 @@
     r.productivite = reelFini ? (prevuFini * 100) / reelFini : null;
     var premier = cmds.reduce(function (m, c) { var t = Date.parse(c.creeLe); return !isNaN(t) && t < m ? t : m; }, Date.now());
     var debutOccupation = new Date(Math.max(debut.getTime(), premier));
-    var joursOuvres = Math.max(0, joursOuvresEntre(jourCalendaire(debutOccupation), auj));
+    var finOcc = FIN_KPI && jourCalendaire(FIN_KPI) < auj ? jourCalendaire(FIN_KPI) : auj;
+    var joursOuvres = Math.max(0, joursOuvresEntre(jourCalendaire(debutOccupation), finOcc));
     var capaciteJour = Math.round((nbOperateursAtelier() * heuresSemaine() * 60) / 5);
     r.heuresDispo = joursOuvres * capaciteJour;
     r.occupation = r.heuresDispo && r.heuresPointees ? pct(r.heuresPointees, r.heuresDispo) : null;
@@ -5336,6 +5600,11 @@
     var matiere = 0;
     facturees.forEach(function (c) { var b = bilan(c); matiere += b.matReel || 0; });
     r.vaHeure = r.heuresPointees ? Math.round(((r.ca - matiere) * 6000) / r.heuresPointees) : null;
+    var opsFinies = evenementsOps(debut, fin || null);
+    r.opsTerminees = opsFinies.length;
+    r.opsDansTemps = opsFinies.filter(function (o) { return o.dansTemps; }).length;
+    r.dansTemps = pct(r.opsDansTemps, r.opsTerminees);
+    FIN_KPI = null;
     return r;
   }
 
@@ -5669,10 +5938,11 @@
         h("tbody", null, corps)) : h("p", { class: "vide" }, "Aucun article ne correspond."))));
 
     // À commander, regroupé par fournisseur
+    var blocsBas = [];
     if (aCommander.length) {
       var parF = {};
       aCommander.forEach(function (a) { var f = a.fournisseur || "Fournisseur à renseigner"; (parF[f] = parF[f] || []).push(a); });
-      racine.appendChild(h("section", { class: "carte carte-corps", id: "a-commander", style: { marginTop: "16px" } },
+      blocsBas.push(h("section", { class: "carte carte-corps", id: "a-commander" },
         h("h2", { style: { marginBottom: "4px" } }, "À commander"),
         h("p", { class: "aide", style: { marginBottom: "12px" } }, "Quantité proposée : de quoi revenir à deux fois le seuil. Les prix et les commandes fournisseurs restent dans EBP."),
         Object.keys(parF).sort().map(function (f) {
@@ -5685,7 +5955,9 @@
         })));
     }
 
-    racine.appendChild(carteAchats());
+    blocsBas.push(carteAchats());
+    // À commander et bons de commande côte à côte : on voit le manque et ce qui est déjà en route sans défiler.
+    racine.appendChild(h("div", { class: "tdb-duo", style: { marginTop: "16px" } }, blocsBas));
 
     // Historique
     var recents = etat.mouvementsStock.slice().sort(function (a, b) { return a.le < b.le ? 1 : -1; }).slice(0, 25);
@@ -6206,21 +6478,8 @@
     racine.appendChild(carteFam);
   }
 
-  function vueIndicateurs(racine) {
-    var vue = etat.kpiVue === "temps" ? "temps" : "kpi";
-    var periode = PERIODES_KPI.some(function (p) { return p[0] === etat.kpiPeriode; }) ? etat.kpiPeriode : "trimestre";
-    racine.appendChild(h("div", { class: "titre-page" },
-      h("div", null, h("h1", null, "Indicateurs"), h("p", { class: "sous-titre" }, vue === "temps"
-        ? "Ce que l'atelier met vraiment, pour chiffrer juste, fixer des objectifs et repérer les prestations trop longues."
-        : "Les chiffres qui pilotent une entreprise industrielle à la commande.")),
-      vue === "kpi" ? h("div", { class: "segments", role: "group", "aria-label": "Période" }, PERIODES_KPI.map(function (p) {
-        return bouton(p[1], function () { etat.kpiPeriode = p[0]; ecrireLocal("fps-kpi-periode", p[0]); rendre(); }, { presse: periode === p[0], ecriture: false, classe: "petit", id: "periode-" + p[0] });
-      })) : null));
-    racine.appendChild(h("div", { class: "sous-onglets", role: "group", "aria-label": "Vue des indicateurs" },
-      bouton("Tableau des indicateurs", function () { etat.kpiVue = "kpi"; ecrireLocal("fps-kpi-vue", "kpi"); rendre(); }, { presse: vue === "kpi", ecriture: false, id: "onglet-kpi" }),
-      bouton("Temps réels et objectifs", function () { etat.kpiVue = "temps"; ecrireLocal("fps-kpi-vue", "temps"); rendre(); }, { presse: vue === "temps", ecriture: false, id: "onglet-temps" })));
-    if (vue === "temps") { vueTempsReels(racine); return; }
-    var r = indicateurs(periode);
+  function corpsIndicateurs(racine, p) {
+    var r = indicateurs(p.debut, p.fin);
 
     racine.appendChild(familleKpi("Commercial", "Vend-on, et transforme-t-on nos devis ?", [
       carteKpi({ nom: "Chiffre d'affaires facturé", valeur: eurosRonds(r.ca), detail: r.nbFactures + " facture" + (r.nbFactures > 1 ? "s" : "") + " sur la période", calcul: "Prix par coffret × coffrets livrés, pour les commandes facturées (étape 9) dans la période. Montants HT." }),
@@ -6235,6 +6494,7 @@
       carteKpi({ nom: "Commandes en retard", valeur: String(r.enRetard), detail: "date promise dépassée, aujourd'hui", calcul: "Commandes en cours dont la date de livraison promise est passée et qui ne sont pas encore livrées." })]));
 
     racine.appendChild(familleKpi("Production", "L'atelier est-il bien chargé, et tient-il ses temps ?", [
+      carteKpi({ cle: "dansTemps", nom: "Opérations dans le temps prévu", valeur: txtPct(r.dansTemps), brut: r.dansTemps, detail: r.opsDansTemps + " sur " + r.opsTerminees + " opérations terminées", calcul: "Opérations terminées sur la période dont le temps pointé ne dépasse pas le temps prévu (réglage compris), ou l'objectif de temps s'il est fixé. Sert aux messages du volet Objectifs." }),
       carteKpi({ cle: "productivite", nom: "Productivité", valeur: txtPct(r.productivite), brut: r.productivite, detail: "temps prévu ÷ temps réel", calcul: "Pour les opérations terminées dans la période : temps prévu au chiffrage ÷ temps réellement pointé. Au-dessus de 100 %, l'atelier va plus vite que prévu." }),
       carteKpi({ cle: "occupation", nom: "Taux d'occupation des opérateurs", valeur: txtPct(r.occupation), brut: r.occupation, detail: heuresTexte(r.heuresPointees) + " pointées sur " + heuresTexte(r.heuresDispo), calcul: "Heures pointées ÷ heures disponibles (" + nbOperateursAtelier() + " opérateurs × " + formater(heuresSemaine(), 2, 0) + " h par semaine, jours ouvrés de la période). Le reste : réglages non pointés, rangement, attente." }),
       carteKpi({ cle: "charge", nom: "Charge des 4 prochaines semaines", valeur: txtPct(r.charge), brut: r.charge, detail: "contre la capacité de l'atelier", calcul: "Travail planifié sur les 20 prochains jours ouvrés ÷ capacité de l'atelier sur la même durée. Au-dessus de 100 %, il faudra des heures en plus ou décaler." }),
@@ -6260,7 +6520,7 @@
       h("div", { class: "grille", style: { marginTop: "12px", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" } },
         [["otd", "Livraisons à l'heure, au moins (%)"], ["transfo", "Transformation des devis, au moins (%)"], ["productivite", "Productivité, au moins (%)"],
           ["occupation", "Occupation, à partir de (%)"], ["occupation_haut", "Occupation, jusqu'à (%)"], ["charge", "Charge, à partir de (%)"], ["charge_haut", "Charge, jusqu'à (%)"],
-          ["rebut", "Rebut, au plus (%)"], ["conformite", "Conformité, au moins (%)"], ["marge", "Marge réelle, au moins (%)"]].map(function (x) {
+          ["rebut", "Rebut, au plus (%)"], ["conformite", "Conformité, au moins (%)"], ["dansTemps", "Opérations dans le temps prévu, au moins (%)"], ["marge", "Marge réelle, au moins (%)"]].map(function (x) {
           var base = x[0].replace("_haut", "");
           var defaut = x[0].indexOf("_haut") !== -1 ? OBJECTIFS_KPI[base].v2 : OBJECTIFS_KPI[base].v;
           var cle = "objectif_" + x[0];
@@ -7187,7 +7447,8 @@
 
   function lireRoute() {
     var x = (window.location.hash || "").slice(1);
-    if (["commandes", "planning", "atelier", "stocks", "reglages", "nouvelle", "tableau", "indicateurs", "assistant"].indexOf(x) !== -1) return { vue: x };
+    if (x === "indicateurs") return { vue: "tableau", onglet: "kpi" };
+    if (["commandes", "planning", "atelier", "stocks", "reglages", "nouvelle", "tableau", "objectifs", "assistant"].indexOf(x) !== -1) return { vue: x };
     if (x.indexOf("commande-") === 0) return { vue: "commande", id: x.slice(9) };
     return { vue: "tableau" };
   }
@@ -7202,9 +7463,10 @@
 
   document.getElementById("verrou").addEventListener("click", verrouiller);
 
-  window.addEventListener("hashchange", function () { etat.route = lireRoute(); etat.confirmation = null; etat.fin = null; rendre(); });
+  window.addEventListener("hashchange", function () { etat.route = lireRoute(); if (etat.route.vue === "tableau") etat.tdbOnglet = etat.route.onglet || "ensemble"; etat.confirmation = null; etat.fin = null; rendre(); });
 
   etat.route = lireRoute();
+  if (etat.route.vue === "tableau") etat.tdbOnglet = etat.route.onglet || "ensemble";
   rendre();
 
   var minuteur = window.setTimeout(function () { if (!etat.pret.ops || !etat.pret.cmd) { etat.lent = true; rendre(); } }, 10000);

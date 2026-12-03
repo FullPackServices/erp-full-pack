@@ -205,6 +205,16 @@ finitions, marquages, frais techniques) sans aucun prix, la grille n'étant pas
 officielle. Les listes du prototype suivent la grille : typologies « caisse
 clouée » et « coffret à charnières », marquage « découpe laser » ajouté.
 
+Tableau de bord : un seul volet (les anciens « Indicateurs » en sont des onglets :
+vue d'ensemble, indicateurs détaillés, temps réels ; `#indicateurs` y mène encore),
+une seule période (semaine, mois, 3 mois, année, libre) pour tout. Objectifs : volet
+de réussites, jamais de reproches : opérations terminées dans le temps prévu (ou
+l'objectif de temps, `objectifMin`), commandes fabriquées dans le temps, livraisons à
+l'heure, réussites par personne, cinq objectifs d'équipe (`dansTemps` 80 % par
+défaut, livraisons à l'heure, productivité, rebut, marge). À la fin d'un pointage
+dans le temps, la tablette affiche « ★ Bravo ». Lisibilité : chaque volet doit se lire
+avec le moins de défilement possible (grilles à 2 colonnes, listes courtes).
+
 Portée des opérations : chaque opération porte `portee` = `piece` (le temps se
 compte pour chaque pièce faite : quantité lancée × pièces par coffret) ou `coffret`
 (une fois par coffret assemblé : collages, poses, conditionnement). Elle se règle
