@@ -279,6 +279,14 @@ repliées ; les 5 familles d'indicateurs détaillés sont repliées avec leurs 3
 visibles, les graphiques d'activité repliés ; « Temps réels » ne liste que les opérations
 mesurées (bouton pour voir les autres).
 
+Archives et réassort : volet « Archives » (`vueArchives`) = commandes réalisées (livrées,
+facturées ou clôturées, hors devis refusés), avec recherche (client, produit, numéro, cote)
+et filtre par famille. « Refaire en réassort » (`creerReassort`) recopie le produit tel que
+fabriqué (cotes, pièces, gamme, essence, finition, BAT, adresse) dans une nouvelle commande
+qui démarre à l'étape 2 : pas de nouvelle demande, prototype non requis, prix vide (EBP reste
+la source), quantité et date saisies. Champs `reassortDe` / `reassortNumero` ; l'original
+n'est jamais modifié. Pointages, contrôles et dates d'avancement ne sont pas copiés.
+
 Famille de produit : liste déroulante des 13 `FAMILLES` (création et étape 1),
 sans saisie libre ; une valeur ancienne reste visible « hors liste ». Facultative.
 

@@ -2477,6 +2477,7 @@
     assistant: "M3 4h14v10H8l-4 3v-3H3zM7 8h6M7 11h4",
     atelier: "M4 16l6-6M9 4l7 7M12 3l5 5-3 3-5-5zM3 17l2-2",
     stocks: "M3 7l7-4 7 4v7l-7 4-7-4zM3 7l7 4 7-4M10 11v7",
+    archives: "M3 4h14v4H3zM4 8v8h12V8M8 11h4",
     reglages: "M3 6h8M14 6h3M3 14h3M9 14h8M12 4v4M7 12v4"
   };
 
@@ -2486,7 +2487,7 @@
     var v = etat.route.vue;
     var actif = v === "commande" || v === "nouvelle" ? "commandes" : v;
     var enFab = etat.commandes.filter(function (c) { return active(c) && c.etape === 5; }).length;
-    [["tableau", "Tableau de bord"], ["objectifs", "Objectifs"], ["commandes", "Commandes"], ["planning", "Planning"], ["atelier", "Atelier"], ["stocks", "Stocks"], ["assistant", "Assistant"], ["reglages", "Réglages"]].forEach(function (o) {
+    [["tableau", "Tableau de bord"], ["objectifs", "Objectifs"], ["commandes", "Commandes"], ["planning", "Planning"], ["atelier", "Atelier"], ["stocks", "Stocks"], ["archives", "Archives"], ["assistant", "Assistant"], ["reglages", "Réglages"]].forEach(function (o) {
       nav.appendChild(h("a", { href: "#" + o[0], "aria-current": actif === o[0] ? "page" : null },
         s("svg", { viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, s("path", { d: ICONES[o[0]] })),
         o[1],
@@ -2530,6 +2531,7 @@
       else if (v === "assistant") vueAssistant(contenu);
       else if (v === "atelier") vueAtelier(contenu);
       else if (v === "stocks") vueStocks(contenu);
+      else if (v === "archives") vueArchives(contenu);
       else if (v === "reglages") vueReglages(contenu);
       else if (v === "nouvelle") vueNouvelle(contenu);
       else if (v === "commande") vueCommande(contenu, etat.route.id);
@@ -3161,6 +3163,102 @@
       bouton("Entrer dans l'ERP", function () { entrer(null); }, { classe: "principal grand", id: "entrer-erp", ecriture: false })));
   }
 
+  // ===================================================================
+  // Archives : les commandes réalisées, pour refaire un produit sans
+  // repartir de zéro. Un réassort recopie le produit (cotes, pièces,
+  // gamme, essence, finition, BAT) dans une nouvelle commande qui reprend
+  // au chiffrage : pas de nouvelle demande, ni de BAT, ni de prototype.
+  // ===================================================================
+
+  function estArchive(c) { return !c.perdue && (c.clos || !!c.livreeLe || c.etape >= 9); }
+
+  function sansAccent(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+
+  function cleProduit(c) { return sansAccent(c.client).trim() + "|" + sansAccent(c.produit).trim(); }
+
+  // Nouvelle commande copiée d'une commande réalisée.
+  function corpsReassort(src, qte, echeance) {
+    var copie = function (v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); };
+    var corps = {
+      numero: prochainNumero(), codeClient: src.codeClient || "", client: src.client || "", produit: src.produit || "", quantite: qte,
+      echeance: echeance || "", typologie: src.typologie || "standard", famille: src.famille || "", essence: src.essence || "Chêne",
+      finition: src.finition || "", marquage: src.marquage || "aucun", notes: src.notes || "", adresseLivraison: src.adresseLivraison || "",
+      contactLivraison: src.contactLivraison || "", mentionLivraison: src.mentionLivraison || "", coffretsParPalette: src.coffretsParPalette || "",
+      coffret: copie(src.coffret) || {}, pieces: copie(piecesDe(src)) || [], mode: modeDe(src), cahier: copie(src.cahier) || {}, options: copie(src.options) || [],
+      bouteille: copie(src.bouteille) || null, batImageUrl: src.batImageUrl || null, batValideLe: src.batValideLe || null,
+      prototypeRequis: false, controles: {}, etape: 2, historique: { "1": maintenant() }, prixUnitaireHT: "", coutMatiereEstime: "",
+      reassortDe: src.id, reassortNumero: src.numero, creeLe: maintenant()
+    };
+    Object.keys(corps).forEach(function (k) { if (corps[k] === undefined) delete corps[k]; });
+    return corps;
+  }
+
+  function creerReassort(src, qte, echeance) {
+    var q = Math.floor(Number(qte));
+    if (!(q > 0)) { signaler("Indiquez la quantité du réassort.", true); return; }
+    var id = nouvelId("c"), corps = corpsReassort(src, q, echeance);
+    creer("commandes/" + id, corps, "Réassort " + corps.numero + " créé d'après " + src.numero).then(function () {
+      etat.archReassort = null;
+      etat.etapeVue[id] = 2;
+      window.location.hash = "commande-" + id;
+    }).catch(function () { /* déjà signalé */ });
+  }
+
+  function vueArchives(racine) {
+    var toutes = etat.commandes.filter(estArchive);
+    var compte = {};
+    etat.commandes.forEach(function (c) { if (!c.perdue) compte[cleProduit(c)] = (compte[cleProduit(c)] || 0) + 1; });
+    var q = sansAccent(etat.archRecherche || "");
+    var fam = etat.archFamille || "";
+    var visibles = toutes.filter(function (c) {
+      if (fam && (c.famille || "") !== fam) return false;
+      if (!q) return true;
+      var d = dimsCoffret(c);
+      return sansAccent([c.numero, c.codeClient, c.client, c.produit, c.famille, c.essence, c.finition, d ? mm(d.L) + " " + mm(d.l) + " " + mm(d.H) : ""].join(" ")).indexOf(q) !== -1;
+    }).sort(function (a, b) { return String(b.livreeLe || b.closLe || b.creeLe || "").localeCompare(String(a.livreeLe || a.closLe || a.creeLe || "")); });
+    var familles = [];
+    toutes.forEach(function (c) { if (c.famille && familles.indexOf(c.famille) === -1) familles.push(c.famille); });
+
+    racine.appendChild(h("div", { class: "titre-page" }, h("div", null, h("h1", null, "Archives"),
+      h("p", { class: "sous-titre" }, "Les commandes réalisées : relancez un produit en réassort sans refaire les démarches."))));
+    racine.appendChild(h("div", { class: "carte carte-corps", style: { marginBottom: "12px" } }, h("div", { class: "grille" },
+      h("label", { class: "champ", for: "arch-recherche" }, "Rechercher", h("input", { id: "arch-recherche", type: "search", placeholder: "Client, produit, numéro, cote…", value: etat.archRecherche || "",
+        oninput: function (ev) { etat.archRecherche = ev.target.value; planifierRendu(); } })),
+      h("label", { class: "champ", for: "arch-famille" }, "Famille", selecteur("arch-famille", [["", "Toutes les familles"]].concat(familles.map(function (f) { return [f, f]; })), fam, function (ev) { etat.archFamille = ev.target.value; rendre(); })))));
+
+    if (!visibles.length) {
+      racine.appendChild(h("div", { class: "carte vide", id: "archives-vide" }, toutes.length ? "Aucune commande archivée ne correspond." : "Aucune commande réalisée pour l'instant : les commandes livrées apparaîtront ici."));
+      return;
+    }
+    racine.appendChild(h("p", { class: "aide", style: { margin: "0 0 8px" } }, visibles.length + " commande" + (visibles.length > 1 ? "s" : "") + " archivée" + (visibles.length > 1 ? "s" : "")));
+    var liste = h("div", { class: "liste-commandes", id: "liste-archives" });
+    visibles.forEach(function (c) {
+      var d = dimsCoffret(c), nbPieces = piecesDe(c).filter(function (x) { return x.genre !== "coffret"; }).length;
+      var ouvert = etat.archReassort && etat.archReassort.id === c.id;
+      var n = compte[cleProduit(c)] || 1;
+      var carte = h("div", { class: "carte carte-corps archive", dataset: { cmd: c.id }, style: { marginBottom: "10px" } },
+        h("div", { style: { display: "flex", gap: "12px", justifyContent: "space-between", flexWrap: "wrap", alignItems: "flex-start" } },
+          h("div", null,
+            h("div", { class: "numero" }, c.numero, " ", badgeMode(c), c.reassortNumero ? " " : null, c.reassortNumero ? pastille("neutre", "Réassort de " + c.reassortNumero) : null),
+            h("strong", null, c.client || "Client à renseigner"),
+            h("div", { class: "aide" }, [c.produit, c.famille, grouper(qteCommandee(c)) + " coffrets", c.essence, d ? mm(d.L) + " × " + mm(d.l) + " × " + mm(d.H) + " mm" : null, nbPieces ? nbPieces + " pièces" : null].filter(Boolean).join(" · ")),
+            h("div", { class: "aide" }, "Livrée le " + jourDe(c.livreeLe || c.closLe) + (n > 1 ? " · produit " + n + " fois" : ""))),
+          h("div", { class: "actions" }, lien("Voir", "#commande-" + c.id, "bouton discret petit"),
+            bouton("Refaire en réassort", function () { etat.archReassort = ouvert ? null : { id: c.id, qte: String(qteCommandee(c)), echeance: "" }; rendre(); }, { classe: "principal petit", id: "reassort-" + c.id, presse: ouvert }))));
+      if (ouvert) {
+        var r = etat.archReassort;
+        carte.appendChild(h("div", { class: "bloc-bouteille", id: "form-reassort" },
+          h("p", { class: "aide" }, "Le réassort reprend le produit tel que fabriqué (cotes, pièces, gamme, BAT) et démarre au chiffrage : le prix reste à fixer, le prototype n'est pas à refaire."),
+          h("div", { class: "grille" },
+            h("label", { class: "champ", for: "reassort-qte" }, "Quantité à fabriquer", h("input", { id: "reassort-qte", type: "number", class: "nombre", min: "1", value: r.qte, oninput: function (ev) { r.qte = ev.target.value; } })),
+            h("label", { class: "champ", for: "reassort-date" }, "Livraison souhaitée", h("input", { id: "reassort-date", type: "date", value: r.echeance, oninput: function (ev) { r.echeance = ev.target.value; } }))),
+          h("div", { style: { marginTop: "10px" } }, bouton("Créer le réassort", function () { creerReassort(c, r.qte, r.echeance); }, { classe: "principal", id: "creer-reassort" }))));
+      }
+      liste.appendChild(carte);
+    });
+    racine.appendChild(liste);
+  }
+
   function vueTableau(racine) {
     var auj = jourCalendaire(new Date());
     var onglet = ["ensemble", "kpi", "temps"].indexOf(etat.tdbOnglet) !== -1 ? etat.tdbOnglet : "ensemble";
@@ -3664,7 +3762,9 @@
     var d = dimsCoffret(cmd);
     racine.appendChild(h("div", { class: "titre-page" },
       h("div", null,
-        h("div", { class: "aide" }, cmd.numero, cmd.codeClient ? " · code client " + cmd.codeClient : null, " ", badgeMode(cmd), " ", cmd.exemple ? pastille("neutre", "Exemple") : null),
+        h("div", { class: "aide" }, cmd.numero, cmd.codeClient ? " · code client " + cmd.codeClient : null, " ", badgeMode(cmd), " ", cmd.exemple ? pastille("neutre", "Exemple") : null,
+          cmd.reassortDe ? [" ", h("a", { href: "#commande-" + cmd.reassortDe, id: "lien-reassort" }, "Réassort de " + (cmd.reassortNumero || "une commande archivée"))] : null,
+          estArchive(cmd) ? [" ", h("a", { href: "#archives", id: "lien-archives", onclick: function () { etat.archReassort = { id: cmd.id, qte: String(qteCommandee(cmd)), echeance: "" }; } }, "Refaire en réassort →")] : null),
         h("h1", null, cmd.client || "Client à renseigner"),
         h("p", { class: "sous-titre" }, [cmd.produit, grouper(qteCommandee(cmd)) + " coffrets", typo ? typo[1] : null, cmd.essence,
           d ? mm(d.L) + " × " + mm(d.l) + " × " + mm(d.H) + " mm" : null].filter(Boolean).join(" · "))),
@@ -7694,7 +7794,7 @@
   function lireRoute() {
     var x = (window.location.hash || "").slice(1);
     if (x === "indicateurs") return { vue: "tableau", onglet: "kpi" };
-    if (["commandes", "planning", "atelier", "stocks", "reglages", "nouvelle", "tableau", "objectifs", "assistant", "accueil"].indexOf(x) !== -1) return { vue: x };
+    if (["commandes", "planning", "atelier", "stocks", "reglages", "nouvelle", "tableau", "objectifs", "assistant", "accueil", "archives"].indexOf(x) !== -1) return { vue: x };
     if (x.indexOf("commande-") === 0) return { vue: "commande", id: x.slice(9) };
     return { vue: "tableau" };
   }
