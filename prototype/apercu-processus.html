@@ -948,6 +948,9 @@
   .photo-titre { font-size: 13px; font-weight: 600; color: var(--doux); line-height: 1.5; margin-bottom: -2px; }
   .photo-piece.bat { width: 100%; }
   .photo-img { width: 150px; height: 110px; object-fit: contain; border-radius: 8px; border: 1px solid var(--bord); background: var(--carte); }
+  a.photo-pdf { display: grid; place-content: center; gap: 4px; text-align: center; text-decoration: none; color: var(--texte); background: var(--carte); }
+  a.photo-pdf strong { font-size: 20px; color: var(--accent, #8a4b14); }
+  a.photo-pdf span { font-size: 12.5px; text-decoration: underline; }
   .photo-piece.bat .photo-img { width: 100%; max-width: 340px; height: auto; max-height: 260px; }
   .photo-vide { width: 150px; height: 110px; border: 1px dashed var(--bord-fort); border-radius: 8px; display: grid; place-items: center; font-size: 12.5px; color: var(--pale); text-align: center; padding: 8px; }
   .photo-piece.bat .photo-vide { width: 100%; max-width: 340px; height: 120px; }
@@ -1247,15 +1250,24 @@
   };
 
   var magasin = null;
-  var ASSETS = null;          // capacité « assets » : téléverser une image (photo de pièce, BAT)
+  var ASSETS = null;          // capacité « assets » : téléverser une image ou un PDF (photo de pièce, BAT)
   var TELECHARGEMENT = null;  // capacité « downloads » : enregistrer un fichier (feuilles A4)
   // Une image se téléverse vers le magasin de l'artefact, puis son adresse est gardée sur la pièce.
   function televerser(fichier, quand) {
-    if (!ASSETS) { signaler("Le téléversement d'images n'est pas disponible dans cette vue.", true); return; }
-    if (!fichier || fichier.type.indexOf("image/") !== 0) { signaler("Choisissez une image : JPEG, PNG ou WebP.", true); return; }
+    if (!ASSETS) { signaler("Le téléversement de fichiers n'est pas disponible dans cette vue.", true); return; }
+    var pdf = !!fichier && (fichier.type === "application/pdf" || /\.pdf$/i.test(fichier.name || ""));
+    if (!fichier || (!pdf && fichier.type.indexOf("image/") !== 0)) { signaler("Choisissez une image (JPEG, PNG, WebP) ou un PDF.", true); return; }
     ASSETS.upload(fichier).then(function (r) {
-      if (r && typeof r.url === "string") quand(r.url);
-    }).catch(function () { signaler("L'image n'a pas pu être envoyée.", true); });
+      // Un PDF garde la marque « #pdf » dans son adresse : l'écran sait alors l'ouvrir au lieu de l'afficher comme image.
+      if (r && typeof r.url === "string") quand(pdf ? r.url + "#pdf" : r.url);
+    }).catch(function () { signaler("Le fichier n'a pas pu être envoyé.", true); });
+  }
+  var ACCEPTE_FICHIERS = "image/jpeg,image/png,image/webp,application/pdf";
+  function estPdf(u) { return typeof u === "string" && /(#pdf$|\.pdf([?#].*)?$)/i.test(u); }
+  // Une image s'affiche ; un PDF s'ouvre dans un nouvel onglet.
+  function apercuFichier(u, alt, classe) {
+    if (estPdf(u)) return h("a", { href: u, target: "_blank", rel: "noopener", class: "photo-pdf " + (classe || ""), "aria-label": "Ouvrir le PDF : " + alt }, h("strong", null, "PDF"), h("span", null, "Ouvrir le PDF"));
+    return h("img", { src: u, alt: alt, class: classe || "photo-img" });
   }
   var peutEcrire = true;
 
@@ -1630,9 +1642,9 @@
       "<div class=\"f-case\"><small>À produire</small><b>" + echappe(grouper(of.quantite)) + (coffret ? " coffrets" : " pièces") + "</b></div>" +
       "<div class=\"f-case\"><small>Coffrets lancés</small><b>" + echappe(grouper(lanceeDe(cmd))) + "</b></div>" +
       "<div class=\"f-case\"><small>Essence commande</small><b>" + echappe(cmd.essence || "—") + "</b></div>" +
-      "<div class=\"f-case\"><small>BAT</small><b>" + (bat ? "<img src=\"" + bat + "\" alt=\"BAT\" style=\"height:12mm;width:auto;vertical-align:middle\">" : "Non joint") + "</b></div>" +
+      "<div class=\"f-case\"><small>BAT</small><b>" + (bat ? "" + (estPdf(bat) ? "PDF joint (voir l'ERP)" : "<img src=\"" + bat + "\" alt=\"BAT\" style=\"height:12mm;width:auto;vertical-align:middle\">") : "Non joint") + "</b></div>" +
       "</div>" +
-      "<div class=\"f-piece\"><div class=\"f-photo\">" + (photo ? "<img src=\"" + photo + "\" alt=\"Photo de la pièce\">" : "Photo à ajouter") + "</div>" +
+      "<div class=\"f-piece\"><div class=\"f-photo\">" + (photo ? (estPdf(photo) ? "Plan PDF joint (voir l'ERP)" : "<img src=\"" + photo + "\" alt=\"Photo de la pièce\">") : "Photo à ajouter") + "</div>" +
       "<div><h2>" + echappe(piece.libelle) + " (" + echappe(piece.code) + ")</h2>" +
       (coffret ? "<p>Coffret monté : opérations sur l'ensemble.</p>" :
         "<div class=\"f-dims\"><div class=\"f-case\"><small>Essence de bois</small><b>" + echappe(piece.matiere || "—") + "</b></div>" +
@@ -3688,14 +3700,14 @@
   function imagesCahier(lecture, ecrireImages, desactive) {
     var images = (lecture().images || []).filter(adresseSure);
     var bloc = h("div", { class: "pile", id: "cahier-images", style: { gap: "8px" } },
-      h("h3", { style: { margin: "6px 0 0" } }, "Plans, croquis et photos de référence"));
+      h("h3", { style: { margin: "6px 0 0" } }, "Plans, croquis, photos et PDF de référence"));
     if (images.length) bloc.appendChild(h("div", { class: "vignettes" }, images.map(function (u, i) {
-      return h("div", { class: "vignette" }, h("a", { href: u, target: "_blank", rel: "noopener" }, h("img", { src: u, alt: "Référence " + (i + 1) })),
+      return h("div", { class: "vignette" }, h("a", { href: u, target: "_blank", rel: "noopener" }, apercuFichier(u, "Référence " + (i + 1), "")),
         bouton("Retirer", function () { ecrireImages(images.filter(function (x, k) { return k !== i; })); }, { classe: "discret petit", disabled: desactive }));
     })));
-    if (ASSETS) bloc.appendChild(h("input", { type: "file", id: "cahier-fichier", accept: "image/*", disabled: desactive || !peutEcrire, "aria-label": "Ajouter une image de référence",
+    if (ASSETS) bloc.appendChild(h("input", { type: "file", id: "cahier-fichier", accept: ACCEPTE_FICHIERS, disabled: desactive || !peutEcrire, "aria-label": "Ajouter une image ou un PDF de référence",
       onchange: function (ev) { var f = ev.target.files && ev.target.files[0]; if (f) televerser(f, function (url) { ecrireImages(images.concat([url])); }); } }));
-    else bloc.appendChild(h("p", { class: "aide" }, "L'ajout d'images n'est pas disponible dans cette vue."));
+    else bloc.appendChild(h("p", { class: "aide" }, "L'ajout de fichiers n'est pas disponible dans cette vue."));
     return bloc;
   }
 
@@ -4072,9 +4084,9 @@
     bloc.appendChild(h("div", { class: "piece-photo-ligne" },
       h("div", { class: "photo-piece" },
         h("span", { class: "photo-titre" }, "Photo de la pièce"),
-        piece.imageUrl ? h("img", { src: piece.imageUrl, alt: "Photo de " + piece.libelle, class: "photo-img" }) : h("div", { class: "photo-vide" }, "Pas encore de photo"),
-        !verrou && ASSETS ? h("label", { class: "bouton petit", for: "photo-" + piece.id }, piece.imageUrl ? "Changer la photo" : "Ajouter une photo",
-          h("input", { type: "file", id: "photo-" + piece.id, accept: "image/jpeg,image/png,image/webp", class: "visuellement-cache",
+        piece.imageUrl ? apercuFichier(piece.imageUrl, "Photo de " + piece.libelle, "photo-img") : h("div", { class: "photo-vide" }, "Pas encore de photo"),
+        !verrou && ASSETS ? h("label", { class: "bouton petit", for: "photo-" + piece.id }, piece.imageUrl ? "Changer le fichier" : "Ajouter une photo ou un PDF",
+          h("input", { type: "file", id: "photo-" + piece.id, accept: ACCEPTE_FICHIERS, class: "visuellement-cache",
             onchange: function (ev) { televerser(ev.target.files[0], function (url) { modifierPiece(cmd, piece.id, { imageUrl: url }, "Photo enregistrée"); }); } })) : null,
         !verrou && piece.imageUrl ? bouton("Retirer", function () { modifierPiece(cmd, piece.id, { imageUrl: null }, "Photo retirée"); }, { classe: "discret petit" }) : null),
       h("div", { class: "pile", style: { gap: "10px", minWidth: "0" } },
@@ -4268,12 +4280,12 @@
     var actif = st === "courante" && !cmd.perdue;
     p.appendChild(h("div", { class: "bat-ligne" },
       h("div", { class: "photo-piece bat" },
-        cmd.batImageUrl ? h("img", { src: cmd.batImageUrl, alt: "BAT de " + cmd.numero, class: "photo-img" }) : h("div", { class: "photo-vide" }, "BAT non joint"),
-        ASSETS && actif ? h("label", { class: "bouton petit", for: "bat-" + cmd.id }, cmd.batImageUrl ? "Changer le BAT" : "Joindre le BAT (image)",
-          h("input", { type: "file", id: "bat-" + cmd.id, accept: "image/jpeg,image/png,image/webp", class: "visuellement-cache",
+        cmd.batImageUrl ? apercuFichier(cmd.batImageUrl, "BAT de " + cmd.numero, "photo-img") : h("div", { class: "photo-vide" }, "BAT non joint"),
+        ASSETS && actif ? h("label", { class: "bouton petit", for: "bat-" + cmd.id }, cmd.batImageUrl ? "Changer le BAT" : "Joindre le BAT (image ou PDF)",
+          h("input", { type: "file", id: "bat-" + cmd.id, accept: ACCEPTE_FICHIERS, class: "visuellement-cache",
             onchange: function (ev) { televerser(ev.target.files[0], function (url) { ecrire("commandes/" + cmd.id, { batImageUrl: url }, "BAT joint à la commande"); }); } })) : null,
         ASSETS && actif && cmd.batImageUrl ? bouton("Retirer", function () { ecrire("commandes/" + cmd.id, { batImageUrl: null }, "BAT retiré"); }, { classe: "discret petit" }) : null),
-      h("p", { class: "aide" }, "Le BAT est imprimé en tête des feuilles de production : l'opérateur voit le rendu attendu.")));
+      h("p", { class: "aide" }, "Le BAT (image ou PDF) est joint aux feuilles de production : une image est imprimée en tête, un PDF reste à ouvrir dans l'ERP.")));
     var bat = h("div", { class: "valide-carte" + (cmd.batValideLe ? " ok" : "") }, h("h3", null, "BAT — validation visuelle"),
       cmd.batValideLe ? pastille("ok", "Validé par le client le " + jourDe(cmd.batValideLe)) : pastille("attente", "En attente du client"),
       actif ? (cmd.batValideLe ? bouton("Annuler la validation", function () { ecrire("commandes/" + cmd.id, { batValideLe: null }, "Validation du BAT annulée"); }, { classe: "discret" })
