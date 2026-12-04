@@ -2487,7 +2487,7 @@
     var v = etat.route.vue;
     var actif = v === "commande" || v === "nouvelle" ? "commandes" : v;
     var enFab = etat.commandes.filter(function (c) { return active(c) && c.etape === 5; }).length;
-    [["tableau", "Tableau de bord"], ["objectifs", "Objectifs"], ["commandes", "Commandes"], ["planning", "Planning"], ["atelier", "Atelier"], ["stocks", "Stocks"], ["archives", "Archives"], ["assistant", "Assistant"], ["reglages", "Réglages"]].forEach(function (o) {
+    [["tableau", "Tableau de bord"], ["objectifs", "Objectifs"], ["commandes", "Commandes"], ["planning", "Planning"], ["atelier", "Atelier"], ["stocks", "Stocks"], ["archives", "Archives"], ["assistant", "Assistant"], ["reglages", "Réglages"]].filter(function (o) { return !estAtelier() || VUES_ATELIER.indexOf(o[0]) !== -1; }).forEach(function (o) {
       nav.appendChild(h("a", { href: "#" + o[0], "aria-current": actif === o[0] ? "page" : null },
         s("svg", { viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, s("path", { d: ICONES[o[0]] })),
         o[1],
@@ -2511,6 +2511,8 @@
 
     var verrouillee = !etat.erreur && !accesOuvert();
     document.querySelector(".appli").classList.toggle("verrouillee", verrouillee);
+    var boutonNouvelle = document.querySelector(".bouton.nouvelle");
+    if (boutonNouvelle) boutonNouvelle.hidden = estAtelier();
     var boutonVerrou = document.getElementById("verrou");
     if (boutonVerrou) boutonVerrou.hidden = !(etat.acces.doc && etat.acces.doc.empreinte);
     if (etat.erreur) {
@@ -2521,6 +2523,11 @@
       vueAcces(contenu);
     } else if (!etat.pret.ops || !etat.pret.cmd) {
       contenu.appendChild(h("div", { class: "carte vide" }, etat.lent ? "Les données n'ont pas encore répondu. L'écran se remplira dès qu'elles arrivent." : "Chargement…"));
+    } else if (estAtelier() && VUES_ATELIER.indexOf(etat.route.vue) === -1) {
+      signaler("Cette page est réservée au bureau.", true);
+      window.location.hash = "atelier";
+      etat.route = lireRoute();
+      vueAtelier(contenu);
     } else if (etat.accueilAfaire || etat.route.vue === "accueil") {
       vueAccueil(contenu);
     } else {
@@ -3134,7 +3141,7 @@
     }).length;
     var nbAlertes = alertesTdb().length;
     var rs = reussites(debutPeriode("semaine"), null);
-    var entrer = function (href) { etat.accueilAfaire = false; if (href) window.location.hash = href.slice(1); rendre(); };
+    var entrer = function (href) { etat.accueilAfaire = false; if (!href && estAtelier()) href = "#atelier"; if (href) window.location.hash = href.slice(1); rendre(); };
     var tuileA = function (valeur, nom, href, genre) {
       return h("a", { class: "accueil-tuile" + (genre ? " " + genre : ""), href: href, onclick: function (ev) { ev.preventDefault(); entrer(href); } },
         h("span", { class: "v tn" }, String(valeur)), h("span", { class: "q" }, nom));
@@ -3146,20 +3153,26 @@
       h("span", { class: "logo-plaque" }, h("img", { src: LOGO_SRC, alt: "Full Pack Services", width: "208", height: "120" })),
       h("h1", null, "Bienvenue sur Full Pack Services"),
       h("p", { class: "sous-titre" }, salut + ". Nous sommes le " + new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(maintenantD) + " · semaine " + numeroSemaine(auj) + "."),
-      h("div", { class: "accueil-tuiles" },
+      h("div", { class: "accueil-tuiles" }, estAtelier() ? [
+        tuileA(enFab, "en fabrication", "#atelier"),
+        tuileA(semaine, "à livrer cette semaine", "#planning"),
+        tuileA(retards, "en retard", "#planning", retards ? "alerte" : "bon")] : [
         tuileA(actives.length, "commandes en cours", "#commandes"),
         tuileA(enFab, "en fabrication", "#atelier"),
         tuileA(semaine, "à livrer cette semaine", "#planning"),
         tuileA(retards, "en retard", "#commandes", retards ? "alerte" : "bon"),
-        tuileA(nbAlertes, "alerte" + (nbAlertes > 1 ? "s" : "") + " à voir", "#tableau", nbAlertes ? "attente" : "bon")),
+        tuileA(nbAlertes, "alerte" + (nbAlertes > 1 ? "s" : "") + " à voir", "#tableau", nbAlertes ? "attente" : "bon")]),
       rs.length ? h("p", { class: "accueil-bravo", id: "accueil-bravo" }, "★ " + rs[0].texte) : null,
-      h("div", { class: "accueil-raccourcis" },
+      h("div", { class: "accueil-raccourcis" }, estAtelier() ? [
+        raccourci("Atelier", "Ordres de fabrication et pointage", "#atelier"),
+        raccourci("Planning", "Charge et dates de livraison", "#planning"),
+        raccourci("Stocks", "Bois, quincaillerie, sorties", "#stocks")] : [
         raccourci("Tableau de bord", "L'activité en un coup d'œil", "#tableau"),
         raccourci("Nouvelle commande", "Prise de commande depuis la bouteille", "#nouvelle"),
         raccourci("Planning", "Charge et dates de livraison", "#planning"),
         raccourci("Atelier", "Ordres de fabrication et machines", "#atelier"),
         raccourci("Stocks", "Bois, quincaillerie, à commander", "#stocks"),
-        raccourci("Assistant", "Briefing de la semaine", "#assistant")),
+        raccourci("Assistant", "Briefing de la semaine", "#assistant")]),
       bouton("Entrer dans l'ERP", function () { entrer(null); }, { classe: "principal grand", id: "entrer-erp", ecriture: false })));
   }
 
@@ -4904,7 +4917,7 @@
     var geste = null;
     toile.addEventListener("pointerdown", function (ev) {
       var barre = ev.target.closest ? ev.target.closest(".chrono-barre-cmd") : null;
-      if (!barre || ev.button !== 0) return;
+      if (!barre || ev.button !== 0 || estAtelier()) return;
       geste = { barre: barre, x: ev.clientX, bouge: false, gauche: parseFloat(barre.style.left), id: ev.pointerId };
       try { barre.setPointerCapture(ev.pointerId); } catch (e) { /* sans capture */ }
     });
@@ -5035,7 +5048,7 @@
       racine.appendChild(h("section", { class: "carte", style: { marginTop: "16px" } },
         h("div", { class: "carte-tete" },
           h("div", null, h("div", { class: "aide" }, cmd.numero, ech ? " · livraison le " + ech : ""), h("h2", null, (cmd.client || "") + " — " + (cmd.produit || ""))),
-          lien("Voir la commande", "#commande-" + cmd.id, "bouton discret")),
+          estAtelier() ? null : lien("Voir la commande", "#commande-" + cmd.id, "bouton discret")),
         h("div", { class: "carte-corps" }, infosAtelier(cmd), h("div", { class: "actions", style: { margin: "0 0 12px" } }, boutonFeuilles(cmd)), ofs.length ? ofs : h("p", { class: "aide" }, "Aucune opération pour ce poste sur cette commande."))));
     });
   }
@@ -6900,8 +6913,19 @@
   function accesOuvert() {
     if (!etat.acces.charge) return false;
     if (!etat.acces.doc || !etat.acces.doc.empreinte) return !etat.acces.proprietaire;
-    return etat.acces.session === etat.acces.doc.empreinte;
+    if (!etat.acces.session) return false;
+    return etat.acces.session === etat.acces.doc.empreinte || (!!etat.acces.atelier && etat.acces.session === etat.acces.atelier.empreinte);
   }
+
+  // Deux rôles. Bureau : tout, prix compris. Atelier : la fabrication seulement
+  // (atelier, planning, stocks), jamais un prix. Dans cette maquette le rôle limite
+  // l'affichage ; dans l'application définitive, c'est le serveur qui refusera les tables de prix.
+  var VUES_ATELIER = ["atelier", "planning", "stocks", "accueil"];
+  function roleAcces() {
+    var a = etat.acces;
+    return a.atelier && a.doc && a.session && a.session === a.atelier.empreinte && a.session !== a.doc.empreinte ? "atelier" : "bureau";
+  }
+  function estAtelier() { return roleAcces() === "atelier"; }
 
   function verrouiller() {
     etat.acces.session = null; etat.accueilAfaire = false;
@@ -6922,6 +6946,19 @@
     }).catch(function () { signaler("Le mot de passe n'a pas pu être enregistré.", true); return false; });
   }
 
+  function definirMotDePasseAtelier(mdp, confirmation) {
+    if (String(mdp).length < 6) { signaler("Choisissez au moins 6 caractères.", true); return Promise.resolve(false); }
+    if (mdp !== confirmation) { signaler("Les deux saisies ne sont pas identiques.", true); return Promise.resolve(false); }
+    var doc = etat.acces.doc;
+    var sel = nouveauSel();
+    return empreinte(doc.sel, mdp).then(function (eBureau) {
+      if (eBureau === doc.empreinte) { signaler("Choisissez un mot de passe différent de celui du bureau.", true); return false; }
+      return empreinte(sel, mdp).then(function (e) {
+        return creer("acces/atelier", { sel: sel, empreinte: e, majLe: maintenant() }, "Mot de passe atelier enregistré").then(function () { etat.acces.atelier = { sel: sel, empreinte: e }; return true; });
+      });
+    }).catch(function () { signaler("Le mot de passe n'a pas pu être enregistré.", true); return false; });
+  }
+
   function vueAcces(racine) {
     var doc = etat.acces.doc;
     var premier = !doc || !doc.empreinte;
@@ -6933,15 +6970,20 @@
         return;
       }
       empreinte(doc.sel, a.value).then(function (e) {
-        if (e === doc.empreinte) { etat.acces.session = e; etat.accueilAfaire = true; etat.acces.erreur = null; etat.acces.saisie = ""; rendre(); }
-        else { etat.acces.erreur = "Mot de passe incorrect."; etat.acces.saisie = ""; rendre(); }
+        if (e === doc.empreinte) { etat.acces.session = e; etat.accueilAfaire = true; etat.acces.erreur = null; etat.acces.saisie = ""; rendre(); return; }
+        var at = etat.acces.atelier;
+        if (!at) { etat.acces.erreur = "Mot de passe incorrect."; etat.acces.saisie = ""; rendre(); return; }
+        return empreinte(at.sel, a.value).then(function (e2) {
+          if (e2 === at.empreinte) { etat.acces.session = e2; etat.accueilAfaire = true; etat.acces.erreur = null; etat.acces.saisie = ""; rendre(); }
+          else { etat.acces.erreur = "Mot de passe incorrect."; etat.acces.saisie = ""; rendre(); }
+        });
       }).catch(function () { etat.acces.erreur = "Ce navigateur ne peut pas vérifier le mot de passe."; rendre(); });
     } },
       h("span", { class: "logo-plaque", style: { marginBottom: "18px" } }, h("img", { src: LOGO_SRC, alt: "Full Pack Services", width: "208", height: "120" })),
       h("h1", { style: { fontSize: "22px" } }, premier ? "Choisissez le mot de passe de l'ERP" : "Accès réservé"),
       h("p", { class: "aide", style: { margin: "6px 0 16px" } }, premier
         ? "Un seul mot de passe, que vous donnerez à toute l'équipe. Il sera demandé à chaque ouverture de l'ERP."
-        : "Entrez le mot de passe de l'équipe Full Pack."),
+        : "Entrez votre mot de passe : bureau ou atelier."),
       h("label", { class: "champ", for: "acces-mdp" }, "Mot de passe",
         h("input", { type: "password", id: "acces-mdp", autocomplete: premier ? "new-password" : "current-password", required: true, minlength: premier ? "6" : null, value: etat.acces.saisie || "", oninput: function (ev) { etat.acces.saisie = ev.target.value; } })),
       premier ? h("label", { class: "champ", for: "acces-mdp2", style: { marginTop: "10px" } }, "Encore une fois",
@@ -6968,6 +7010,25 @@
       "Ce mot de passe empêche d'ouvrir l'ERP sur un appareil qui n'en a pas besoin. Ce n'est pas une protection forte : seules les personnes à qui vous partagez la page peuvent l'ouvrir, et c'est ce partage qui protège vraiment vos données.",
       h("small", null, "Les rôles (gérant, bureau, atelier) et la fermeture des prix aux opérateurs viendront avec l'application définitive.")));
     racine.appendChild(carte);
+    reglagesAccesAtelier(racine);
+  }
+
+  function reglagesAccesAtelier(racine) {
+    if (!etat.acces.doc || !etat.acces.doc.empreinte) { racine.appendChild(h("p", { class: "aide", style: { marginTop: "14px" } }, "Définissez d'abord le mot de passe du bureau : celui de l'atelier viendra ensuite.")); return; }
+    var carteAt = h("div", { class: "carte carte-corps", style: { maxWidth: "560px", marginTop: "16px" }, id: "acces-atelier" });
+    carteAt.appendChild(h("h2", null, "Mot de passe de l'atelier"));
+    carteAt.appendChild(h("p", { class: "aide", style: { margin: "6px 0 14px" } }, etat.acces.atelier
+      ? "Un mot de passe atelier est défini. Avec lui, on n'ouvre que l'atelier, le planning et les stocks : aucun prix, aucune commande, aucun réglage."
+      : "Aucun mot de passe atelier. Définissez-en un, différent de celui du bureau : la personne qui s'en sert ne verra que la fabrication, jamais un prix."));
+    carteAt.appendChild(h("form", { class: "pile", style: { gap: "10px" }, onsubmit: function (ev) {
+      ev.preventDefault();
+      var a = document.getElementById("atelier-mdp"), b = document.getElementById("atelier-mdp2");
+      definirMotDePasseAtelier(a.value, b.value).then(function (ok) { if (ok) { etat.acces.a1 = ""; etat.acces.a2 = ""; rendre(); } });
+    } },
+      h("label", { class: "champ", for: "atelier-mdp" }, "Mot de passe atelier", h("input", { type: "password", id: "atelier-mdp", autocomplete: "new-password", required: true, minlength: "6", disabled: !peutEcrire, value: etat.acces.a1 || "", oninput: function (ev) { etat.acces.a1 = ev.target.value; } })),
+      h("label", { class: "champ", for: "atelier-mdp2" }, "Encore une fois", h("input", { type: "password", id: "atelier-mdp2", autocomplete: "new-password", required: true, disabled: !peutEcrire, value: etat.acces.a2 || "", oninput: function (ev) { etat.acces.a2 = ev.target.value; } })),
+      h("div", null, h("button", { type: "submit", class: "principal", disabled: !peutEcrire, id: "definir-atelier" }, etat.acces.atelier ? "Changer le mot de passe atelier" : "Définir le mot de passe atelier"))));
+    racine.appendChild(carteAt);
   }
 
   // ===================================================================
@@ -7905,7 +7966,9 @@
 
     db.collection("acces").onSnapshot(function (snap) {
       var doc = snap.docs.filter(function (d) { return d.id === "plateforme"; })[0];
+      var docAt = snap.docs.filter(function (d) { return d.id === "atelier"; })[0];
       etat.acces.doc = doc ? doc.data() : null;
+      etat.acces.atelier = docAt ? docAt.data() : null;
       etat.acces.charge = true;
       planifierRendu();
     }, function (e) { etat.acces.charge = true; signalerErreur(e); });

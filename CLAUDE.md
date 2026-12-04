@@ -196,7 +196,7 @@ tous les N jours, alertes au tableau de bord. Documents A4 (capacité
 `downloads`) : devis client à l'étape 2, bon de commande fournisseur, étiquettes
 de palette A5 à l'étape 8 (le bon de livraison reste dans EBP). Qualité : cause principale de chaque rebut, graphique « Rebut par
 cause » dans Indicateurs. Pas encore faits : absences et capacité variable,
-sous-traitance dans le planning, notifications, accès par rôle.
+sous-traitance dans le planning, notifications.
 
 Feuille de prise de commande : A4 recto, 2 pages, vierge (Commandes, Nouvelle
 commande) ou pré-remplie (étape 1). Elle reprend toute la grille tarifaire 2027
@@ -286,6 +286,13 @@ fabriqué (cotes, pièces, gamme, essence, finition, BAT, adresse) dans une nouv
 qui démarre à l'étape 2 : pas de nouvelle demande, prototype non requis, prix vide (EBP reste
 la source), quantité et date saisies. Champs `reassortDe` / `reassortNumero` ; l'original
 n'est jamais modifié. Pointages, contrôles et dates d'avancement ne sont pas copiés.
+
+Rôles bureau / atelier : deux mots de passe (Réglages → Accès ; le bureau définit celui de
+l'atelier, différent du sien). Bureau : tout, prix compris. Atelier : atelier, planning et stocks
+seulement (`VUES_ATELIER`), jamais un prix : pas de fiche commande, de tableau de bord, d'archives,
+d'assistant ni de réglages ; les routes interdites renvoient à l'atelier, le planning ne se
+déplace pas. `roleAcces()` / `estAtelier()`. Dans la maquette c'est un filtre d'affichage : dans
+l'application Next.js, le rôle atelier doit être refusé par le serveur sur toute table de prix.
 
 Famille de produit : liste déroulante des 13 `FAMILLES` (création et étape 1),
 sans saisie libre ; une valeur ancienne reste visible « hors liste ». Facultative.
