@@ -287,8 +287,8 @@ qui démarre à l'étape 2 : pas de nouvelle demande, prototype non requis, prix
 la source), quantité et date saisies. Champs `reassortDe` / `reassortNumero` ; l'original
 n'est jamais modifié. Pointages, contrôles et dates d'avancement ne sont pas copiés.
 
-Rôles bureau / atelier : à la connexion on choisit son espace (« Bureau et commerciaux » ou « Atelier »,
-choix affiché dès qu'un mot de passe atelier existe), puis son mot de passe. Deux mots de passe (Réglages → Accès ; le bureau définit celui de
+Rôles bureau / atelier : une seule porte de connexion, un seul champ : le mot de passe reconnu
+donne le rôle (pas de choix d'espace). Deux mots de passe (Réglages → Accès ; le bureau définit celui de
 l'atelier, différent du sien). Bureau : tout, prix compris. Atelier : atelier, planning et stocks
 seulement (`VUES_ATELIER`), jamais un prix : pas de fiche commande, de tableau de bord, d'archives,
 d'assistant ni de réglages ; les routes interdites renvoient à l'atelier, le planning ne se
