@@ -129,7 +129,7 @@ le coffret monté vient en dernier. Pièces optionnelles de la palette : guillot
 haute et basse, berceau haut et bas, cale amovible, tasseaux, charnière, fermoir.
 Chaque pièce porte une essence de bois, des dimensions, un commentaire et une
 photo (`imageUrl`, via la capacité `assets`). Le BAT est joint à la commande
-(`batImageUrl`).
+(`batImageUrl`). Photo, BAT et références du sur mesure acceptent une image (JPEG, PNG, WebP) ou un PDF : l'adresse d'un PDF se termine par `#pdf` (`estPdf`), il s'affiche en lien « Ouvrir le PDF » et, sur les feuilles A4, en mention « PDF joint » (pas d'aperçu imprimé).
 
 Feuilles de production : une par ordre de fabrication, au format A4 recto. La
 maquette les télécharge en HTML (capacité `downloads`) ; l'impression se fait
