@@ -1932,12 +1932,14 @@
     var mo = coutMO(prevuMO + prevuMOProto, taux);
     var moProto = coutMO(prevuMOProto, taux);
     var matiere = versEchelle(valeur(cmd, "coutMatiereEstime"), 2);
+    var bois = matiere === null ? coutBois(cmd) : null;
+    if (matiere === null && bois && bois.total !== null) matiere = bois.total;
     var cout = mo === null ? null : mo + (matiere || 0);
     var marge = prix === null || cout === null ? null : prix - cout;
     return {
       lancee: lanceeDe(cmd), lignes: lignes, prevu: prevu, prevuMO: prevuMO + prevuMOProto, taux: taux,
       protoQte: protoQte(cmd), prevuProto: prevuProto, moProto: moProto,
-      pu: pu, prix: prix, mo: mo, matiere: matiere, cout: cout, marge: marge,
+      pu: pu, prix: prix, mo: mo, matiere: matiere, matiereAuto: matiere !== null && bois && bois.total !== null && versEchelle(valeur(cmd, "coutMatiereEstime"), 2) === null, cout: cout, marge: marge,
       margePm: marge === null || !prix ? null : Math.round((marge * 1000) / prix)
     };
   }
@@ -2869,11 +2871,15 @@
     var pire = retards.reduce(function (m, c) { return Math.max(m, ecartJours(dateDe(c.echeance), auj)); }, 0);
     var variation = sr.caPrec > 0 ? Math.round(((ca - sr.caPrec) * 100) / sr.caPrec) : null;
     var margePm = sr.margePrix ? Math.round((sr.margeEuros * 1000) / sr.margePrix) : null;
+    // Tant qu'aucun prix de vente n'est saisi (le devis se fait dans EBP), pas de chiffre d'affaires ni de marge : l'atelier d'abord.
+    var aucunPrix = !cmds.some(function (c) { return versEchelle(valeur(c, "prixUnitaireHT"), 2) !== null; });
     var kpis = h("section", { class: "tdb-bloc", "aria-label": "Indicateurs principaux" }, h("div", { class: "quatre" },
+      aucunPrix ? carteKpiTdb("#objectifs", "Heures réalisées", "sur la période", heuresC(reelT), "sur " + heuresC(prevuT) + " prévues", false, "tdb-kpi-heures") :
       carteKpiTdb("#indicateurs", "Chiffre d'affaires", "HT facturé", eurosRonds(ca),
         variation === null ? (ca ? "Rien de facturé sur la " + p.precedent : "Aucune commande facturée sur la période") : (variation >= 0 ? "+" : "−") + Math.abs(variation) + " % par rapport au " + p.precedent, false, "tdb-kpi-ca"),
       carteKpiTdb("#commandes", "Commandes en cours", "aujourd'hui", String(actives.length), enFab + " en fabrication · " + devis + " devis en attente", false, "tdb-kpi-cours"),
       carteKpiTdb("#commandes", "Commandes en retard", "à traiter", String(nbRetard), nbRetard ? (retards.length ? "dont " + retards.length + " livraison" + (retards.length > 1 ? "s" : "") + " dépassée" + (retards.length > 1 ? "s" : "") + ", jusqu'à " + pire + " jour" + (pire > 1 ? "s" : "") : "d'après le planning") : "Aucune commande en retard", nbRetard > 0, "tdb-kpi-retard"),
+      aucunPrix ? carteKpiTdb("#objectifs", "Dans le temps prévu", "opérations", txtPct(rk.dansTemps), rk.opsDansTemps + " sur " + rk.opsTerminees + " terminées", false, "tdb-kpi-temps") :
       carteKpiTdb("#indicateurs", "Marge estimée", "sur la période", margePm === null ? "—" : pourMille(margePm),
         margePm === null ? "Aucune commande acceptée reçue sur la période" : eurosRonds(sr.margeEuros) + " de marge prévue au chiffrage · " + sr.nbMarge + " commande" + (sr.nbMarge > 1 ? "s" : ""), false, "tdb-kpi-marge")));
 
@@ -3560,7 +3566,8 @@
       champNouvelle("codeClient", "Code client", { indice: "ex. ELL-01" }),
       champNouvelle("produit", "Produit ou cuvée", { requis: true, indice: "Coffret cuvée Prestige 2019" }),
       champNouvelle("quantite", "Quantité commandée", { requis: true, type: "number", indice: "150" }),
-      champNouvelle("echeance", "Livraison souhaitée", { type: "date" })));
+      champNouvelle("echeance", "Livraison souhaitée", { type: "date" }),
+      champNouvelle("numeroEbp", "N° de devis ou commande EBP", { indice: "DE-2026-0123" })));
 
     carte.appendChild(h("h3", { style: { margin: "20px 0 8px" } }, "Le coffret"));
     carte.appendChild(choixCartes(TYPOLOGIES, n.typologie, function (v) { n.typologie = v; rendre(); }));
@@ -3617,7 +3624,8 @@
       champNouvelle("codeClient", "Code client", { indice: "ex. ELL-01" }),
       champNouvelle("produit", "Projet ou cuvée", { requis: true, indice: "Coffret sur mesure cuvée…" }),
       champNouvelle("quantite", "Quantité commandée", { requis: true, type: "number", indice: "150" }),
-      champNouvelle("echeance", "Livraison souhaitée", { type: "date" })));
+      champNouvelle("echeance", "Livraison souhaitée", { type: "date" }),
+      champNouvelle("numeroEbp", "N° de devis ou commande EBP", { indice: "DE-2026-0123" })));
     carte.appendChild(h("h3", { style: { margin: "18px 0 8px" } }, "Repères"));
     carte.appendChild(h("div", { class: "grille" },
       champNouvelle("adresseLivraison", "Adresse de livraison", { multiligne: true, large: true, indice: "Nom du site, rue, code postal, ville" }),
@@ -3737,7 +3745,7 @@
     var numero = String(n.numero || "").trim() || prochainNumero();
     if (etat.commandes.some(function (c) { return c.numero === numero; })) { signaler("Le numéro " + numero + " existe déjà : choisissez-en un autre.", true); return; }
     var corps = {
-      numero: numero, codeClient: String(n.codeClient || "").trim(), client: String(n.client).trim(), produit: String(n.produit).trim(), quantite: qte,
+      numero: numero, codeClient: String(n.codeClient || "").trim(), numeroEbp: String(n.numeroEbp || "").trim(), client: String(n.client).trim(), produit: String(n.produit).trim(), quantite: qte,
       echeance: n.echeance || "", typologie: n.typologie || "standard", famille: String(n.famille || "").trim(),
       essence: n.essence || "Chêne", finition: String(n.finition || "").trim(), marquage: n.marquage || "aucun",
       notes: String(n.notes || "").trim(), adresseLivraison: String(n.adresseLivraison || "").trim(), coffret: coffret, pieces: pieces,
@@ -3775,7 +3783,7 @@
     var d = dimsCoffret(cmd);
     racine.appendChild(h("div", { class: "titre-page" },
       h("div", null,
-        h("div", { class: "aide" }, cmd.numero, cmd.codeClient ? " · code client " + cmd.codeClient : null, " ", badgeMode(cmd), " ", cmd.exemple ? pastille("neutre", "Exemple") : null,
+        h("div", { class: "aide" }, cmd.numero, cmd.codeClient ? " · code client " + cmd.codeClient : null, cmd.numeroEbp ? " · EBP " + cmd.numeroEbp : null, " ", badgeMode(cmd), " ", cmd.exemple ? pastille("neutre", "Exemple") : null,
           cmd.reassortDe ? [" ", h("a", { href: "#commande-" + cmd.reassortDe, id: "lien-reassort" }, "Réassort de " + (cmd.reassortNumero || "une commande archivée"))] : null,
           estArchive(cmd) ? [" ", h("a", { href: "#archives", id: "lien-archives", onclick: function () { etat.archReassort = { id: cmd.id, qte: String(qteCommandee(cmd)), echeance: "" }; } }, "Refaire en réassort →")] : null),
         h("h1", null, cmd.client || "Client à renseigner"),
@@ -3833,6 +3841,7 @@
         return v;
       }, { id: "f-" + cmd.id + "-numero", desactive: verrou || !peutEcrire }),
       champCommande(cmd, "codeClient", "Code client", { desactive: verrou, direct: true }),
+      champCommande(cmd, "numeroEbp", "N° de devis ou commande EBP", { desactive: verrou, direct: true }),
       champCommande(cmd, "client", "Client", { requis: true, desactive: verrou, direct: true }),
       champCommande(cmd, "produit", "Produit ou cuvée", { requis: true, desactive: verrou, direct: true }),
       champCommande(cmd, "quantite", "Quantité commandée", { requis: true, type: "number", desactive: verrou, direct: true }),
@@ -4239,8 +4248,8 @@
         telechargerDocument("devis-" + cmd.numero + ".html", devisHTML(cmd), "Devis enregistré : ouvrez le fichier et imprimez-le en A4.");
       }, { classe: "petit", ecriture: false, id: "devis-" + cmd.id })));
     droite.appendChild(h("div", { class: "grille", style: { marginTop: "14px", gridTemplateColumns: "minmax(0, 1fr)" } },
-      champCommande(cmd, "coutMatiereEstime", "Coût matière estimé, pour la commande (€ HT)", { decimal: true, direct: true, desactive: verrou, indice: "0,00" }),
-      champCommande(cmd, "prixUnitaireHT", "Prix de vente par coffret (€ HT)", { decimal: true, direct: true, desactive: verrou, requis: true, indice: "0,00" })));
+      champCommande(cmd, "coutMatiereEstime", "Coût matière (€ HT), pour la commande", { decimal: true, direct: true, desactive: verrou, indice: c.matiereAuto ? "calculé : " + euros(c.matiere) : "0,00", aide: c.matiereAuto ? "Calculé sur le bois (plaques entières × prix d'achat des Stocks). Saisissez un montant pour le remplacer." : "Calculé sur le bois dès que les prix d'achat sont saisis dans Stocks ; sinon, saisissez-le." }),
+      champCommande(cmd, "prixUnitaireHT", "Prix de vente par coffret (€ HT)", { decimal: true, direct: true, desactive: verrou, indice: "0,00", aide: "Facultatif : le devis se fait dans EBP. Reprenez son prix ici pour voir la marge de la commande." })));
     droite.appendChild(h("dl", { style: { marginTop: "14px" } },
       h("dt", null, "Montant du devis"), h("dd", null, euros(c.prix)),
       h("dt", null, "Coût prévu"), h("dd", null, euros(c.cout)),
@@ -4608,7 +4617,6 @@
       if (!(Number(valeur(cmd, "quantite")) > 0)) m.push("la quantité");
     } else if (n === 2) {
       if (!lignesTravail(cmd).length) m.push("au moins une opération sur une pièce");
-      if (versEchelle(valeur(cmd, "prixUnitaireHT"), 2) === null) m.push("le prix de vente par coffret (onglet ②)");
     } else if (n === 3) {
       if (!cmd.batValideLe) m.push("la validation du BAT par le client");
       if (cmd.prototypeRequis !== false && !cmd.prototypeValideLe) m.push("la validation du prototype");
@@ -6043,10 +6051,41 @@
         ecrire("stocks/" + a.id, (function (p) { p[cle] = v; return p; })({}), "Enregistré");
         return String(v);
       }
+      if (cle === "prixAchat") {
+        if (v !== "" && versEchelle(v, 2) === null) { signaler("« " + v + " » n'est pas un prix valide.", true); return false; }
+        v = v.replace(",", ".");
+        if (v === String(a.prixAchat || "")) return null;
+        ecrire("stocks/" + a.id, { prixAchat: v }, "Prix d'achat enregistré");
+        return v;
+      }
       if (v === String(a[cle] || "")) return null;
       ecrire("stocks/" + a.id, (function (p) { p[cle] = v; return p; })({}), "Enregistré");
       return v;
     }, { nu: true, type: o.nombre ? "number" : "text", indice: o.indice, aria: libelle + " de " + a.nom, id: "stk-" + a.id + "-" + cle, liste: o.liste });
+  }
+
+  // Valeur du stock : quantité × prix d'achat, sur les articles dont le prix est saisi (centimes).
+  function valeurStock() {
+    var total = 0, n = 0;
+    etat.stocks.forEach(function (a) {
+      var pa = versEchelle(a.prixAchat, 2), q = a.quantite === "" || a.quantite === undefined ? null : Number(a.quantite);
+      if (pa !== null && q !== null && q > 0) { total += pa * q; n += 1; }
+    });
+    return { total: total, n: n };
+  }
+
+  // Coût du bois d'une commande : plaques entières du besoin en bois × prix d'achat (centimes).
+  // Nul tant qu'un format utilisé n'a pas de prix, ou qu'aucun prix n'est saisi.
+  function coutBois(cmd) {
+    if (!etat.stocks.some(function (a) { return a.bois && versEchelle(a.prixAchat, 2) !== null; })) return null;
+    var b = besoinBois(cmd), total = 0, manque = [];
+    if (!b.lignes.length) return null;
+    b.lignes.forEach(function (l) {
+      var pa = l.article ? versEchelle(l.article.prixAchat, 2) : null;
+      if (pa === null || l.plaques === null) manque.push(l.essence + " · " + mm(l.epaisseur) + " mm");
+      else total += pa * l.plaques;
+    });
+    return { total: manque.length ? null : total, manque: manque };
   }
 
   // Crée un article de stock (formulaire du volet ou action de l'assistant) ; renvoie une promesse, ou null si la saisie est refusée.
@@ -6157,12 +6196,13 @@
       tuile(String(articles.length), "Articles suivis", null, articles.some(function (a) { return etatStock(a) === "acompter"; }) ? articles.filter(function (a) { return etatStock(a) === "acompter"; }).length + " à compter (inventaire)" : null),
       tuile(String(aCommander.length), "À commander", aCommander.length ? "alerte" : "bon", aCommander.length ? "au seuil ou en dessous" : "rien ne manque"),
       tuile(String(ruptures.length), "En rupture", ruptures.length ? "alerte" : null, "quantité à zéro"),
-      tuile(String(duJour.length), "Mouvements aujourd'hui", null, "entrées, sorties et inventaires")));
+      tuile(String(duJour.length), "Mouvements aujourd'hui", null, "entrées, sorties et inventaires"),
+      estAtelier() ? null : tuile(valeurStock().n ? eurosRonds(valeurStock().total) : "—", "Valeur du stock", null, valeurStock().n ? "quantité × prix d'achat, sur " + valeurStock().n + " article" + (valeurStock().n > 1 ? "s" : "") : "saisissez les prix d'achat")));
 
     var boisManquant = docsAmorceBois().filter(function (d) { return !articles.some(function (a) { return a.id === d.id; }); }).length;
     if (boisManquant) racine.appendChild(h("div", { class: "citation", id: "import-bois", style: { marginBottom: "14px" } },
       h("strong", null, "Liste de bois fournie : " + boisManquant + " article" + (boisManquant > 1 ? "s" : "") + " à charger."),
-      h("p", { class: "aide", style: { margin: "4px 0 8px" } }, "Essence, épaisseur, format, code article EBP et famille de débit (panneau ou planche). Les quantités restent « à compter » : faites un inventaire article par article. Les prix ne sont pas repris, ils viennent d'EBP."),
+      h("p", { class: "aide", style: { margin: "4px 0 8px" } }, "Essence, épaisseur, format, code article EBP et famille de débit (panneau ou planche). Les quantités restent « à compter » : faites un inventaire article par article. Les prix d'achat se saisissent ensuite dans la colonne « Prix d'achat » (réservé au bureau)."),
       bouton("Charger la liste de bois", importerBois, { classe: "principal petit", id: "importer-bois" })));
     if (etat.stockOuvert || !articles.length) {
       var n = etat.stockNouveau;
@@ -6239,6 +6279,7 @@
         h("td", { class: "nb stock-qte" }, st === "acompter" ? h("strong", { class: "qte" }, "—") : h("strong", { class: "qte" }, grouper(Number(a.quantite) || 0)), " " + (a.unite || ""),
           st === "acompter" ? null : h("div", { class: "jauge-stock " + st, "aria-hidden": "true" }, h("span", { style: { width: pc + "%" } }))),
         h("td", { class: "nb", style: { minWidth: "88px" } }, champArticle(a, "seuil", "Seuil", { nombre: true, indice: "—" })),
+        estAtelier() ? null : h("td", { class: "nb", style: { minWidth: "96px" } }, champArticle(a, "prixAchat", "Prix d'achat HT par unité", { indice: "0,00" })),
         h("td", null, st === "rupture" ? pastille("alerte", "Rupture") : st === "bas" ? pastille("attente", "À commander") : st === "acompter" ? pastille("neutre", "À compter") : pastille("ok", "Suffisant")),
         h("td", { class: "nb" }, h("div", { class: "actions", style: { justifyContent: "flex-end" } },
           bouton("+ Entrée", function () { ouvrirMouvement(a, "entree"); }, { classe: "petit", id: "entree-" + a.id }),
@@ -6255,7 +6296,7 @@
     });
     racine.appendChild(h("section", { class: "carte carte-corps" },
       h("div", { class: "defile" }, visibles.length ? h("table", { id: "table-stocks" },
-        h("thead", null, h("tr", null, h("th", null, "Article"), h("th", { class: "nb" }, "En stock"), h("th", { class: "nb" }, "Seuil"), h("th", null, "État"), h("th", { class: "nb" }, "Mouvement"), h("th", null, ""))),
+        h("thead", null, h("tr", null, h("th", null, "Article"), h("th", { class: "nb" }, "En stock"), h("th", { class: "nb" }, "Seuil"), estAtelier() ? null : h("th", { class: "nb" }, "Prix d'achat HT / unité"), h("th", null, "État"), h("th", { class: "nb" }, "Mouvement"), h("th", null, ""))),
         h("tbody", null, corps)) : h("p", { class: "vide" }, "Aucun article ne correspond."))));
 
     // À commander, regroupé par fournisseur
@@ -6265,7 +6306,7 @@
       aCommander.forEach(function (a) { var f = a.fournisseur || "Fournisseur à renseigner"; (parF[f] = parF[f] || []).push(a); });
       blocsBas.push(h("section", { class: "carte carte-corps", id: "a-commander" },
         h("h2", { style: { marginBottom: "4px" } }, "À commander"),
-        h("p", { class: "aide", style: { marginBottom: "12px" } }, "Quantité proposée : de quoi revenir à deux fois le seuil. Les prix et les commandes fournisseurs restent dans EBP."),
+        h("p", { class: "aide", style: { marginBottom: "12px" } }, "Quantité proposée : de quoi revenir à deux fois le seuil. Les prix d'achat sont saisis ici ; les factures fournisseurs restent dans EBP."),
         Object.keys(parF).sort().map(function (f) {
           return h("div", { class: "groupe-fournisseur" }, h("h3", null, f),
             h("ul", { class: "liste-revoir" }, parF[f].map(function (a) {
@@ -6358,7 +6399,7 @@
     articlesACommander().forEach(function (a) { var f = a.fournisseur || ""; groupes[f] = true; });
     var carte = h("section", { class: "carte carte-corps", id: "achats", style: { marginTop: "16px" } },
       h("h2", { style: { marginBottom: "4px" } }, "Bons de commande fournisseurs"),
-      h("p", { class: "aide", style: { marginBottom: "12px" } }, "Du manque au bon de commande, puis à la réception qui remet le stock à jour. Les prix et la facture restent dans EBP."));
+      h("p", { class: "aide", style: { marginBottom: "12px" } }, "Du manque au bon de commande, puis à la réception qui remet le stock à jour. La facture fournisseur reste dans EBP."));
     var propositions = Object.keys(groupes).filter(function (f) { return f && lignesACommander(f).length; }).sort();
     if (propositions.length) carte.appendChild(h("div", { class: "actions", style: { marginBottom: "12px" } }, propositions.map(function (f) {
       return bouton("Créer le bon pour " + f + " (" + lignesACommander(f).length + " article" + (lignesACommander(f).length > 1 ? "s" : "") + ")", function () { creerBonCommande(f); }, { classe: "principal petit", id: "bon-" + slug(f) });
@@ -6564,6 +6605,11 @@
           h("td", { class: "nb" }, l.enStock === null ? (l.article ? "à compter" : "—") : grouper(l.enStock)),
           h("td", { class: "nb" }, l.manque === null ? "—" : l.manque ? pastille("alerte", "− " + grouper(l.manque)) : pastille("ok", "0")));
       })))));
+    if (!estAtelier()) {
+      var cb = coutBois(cmd);
+      if (cb) carte.appendChild(h("p", { id: "cout-bois", style: { margin: "8px 0 0" } }, cb.total !== null ? [h("strong", null, "Coût du bois : " + euros(cb.total)), " (plaques entières × prix d'achat)."]
+        : "Coût du bois non calculé : prix d'achat à saisir dans Stocks pour " + cb.manque.join(", ") + "."));
+    }
     var reemplois = [];
     b.lignes.forEach(function (l) {
       if (!l.plan) return;
@@ -7120,7 +7166,7 @@
       "- Tableau de bord, Indicateurs (commercial, délais, production, qualité, rentabilité, temps réels), Commandes, Planning (chronologie avec numéros de semaine), Atelier (plan des machines et ordres de fabrication), Stocks (articles, seuils, entrées, sorties par commande, inventaires, à commander, bons de commande fournisseurs et réceptions), maintenance des machines dans la fiche machine, devis client et bon de livraison A4 dans la commande, Assistant, Réglages.",
       "- Une commande suit 10 étapes : 1 demande client, 2 étude et chiffrage (pièces du coffret et opérations par pièce, prix), 3 BAT et prototype, 4 lancement (quantité commandée + 5 %), 5 fabrication, 6 suivi (pointage), 7 contrôle qualité, 8 conditionnement et livraison, 9 facturation, 10 bilan de marge.",
       "- Temps prévu d'une opération = réglage (5 min, une fois par ordre de fabrication) + temps unitaire × pièces × passages. Main-d'œuvre à 32,50 € HT de l'heure par salarié.",
-      "- Les prix et les articles de vente viennent d'EBP (pas encore connecté). Le volet Stocks suit des quantités et des seuils, jamais de prix.",
+      "- EBP garde les devis, les factures et la comptabilité (pas connecté). Ici : fabrication, stocks (quantités, seuils, prix d'achat réservés au bureau), planning, objectifs.",
       "",
       "Données de ce jour :",
       resumeDonnees(),

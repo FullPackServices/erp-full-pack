@@ -67,8 +67,11 @@ Six modules sur une base de données centralisée :
 - La gamme est saisie, jamais déduite : l'enchaînement des opérations et le
   centre de travail sont renseignés à la main sur le modèle produit, puis
   corrigeables affaire par affaire.
-- EBP reste la source des articles et des prix. Le SaaS ne les saisit jamais
-  à la main.
+- Décision du gérant (déc. 2026) : l'ERP sert d'abord à l'atelier ; EBP garde
+  les devis (bureau), les factures (comptable) et la comptabilité. Les prix d'achat
+  se saisissent dans l'ERP (Stocks, colonne réservée au bureau) ; le prix de vente
+  est facultatif, repris du devis EBP (`numeroEbp` fait le lien). L'ERP ne génère ni
+  facture ni bon de livraison. Les articles gardent leur code EBP.
 - Le pont EBP tient dans un seul module isolé. Aucun identifiant EBP ne sert
   de clé primaire : EBP doit pouvoir partir plus tard sans réécrire le reste.
 - Toute table touchant les prix est inaccessible au rôle opérateur.
@@ -177,10 +180,14 @@ sous Indicateurs. Le planning affiche les numéros de semaine ISO (S48…) et s'
 la frise entière tient dans la largeur de la page, sans défilement horizontal.
 
 Stocks : volet « Stocks » de la maquette (collections `stocks` et
-`mouvementsStock`). Quantités entières et seuils seulement, jamais de prix
-(EBP reste la source) : entrées, sorties rattachées à une commande, inventaires,
+`mouvementsStock`). Quantités entières, seuils et prix d'achat (bureau seulement,
+valeur du stock) : entrées, sorties rattachées à une commande, inventaires,
 liste « À commander » par fournisseur, alerte au tableau de bord. À reprendre
 dans le lot 5 : rapprochement avec les articles EBP.
+
+Atelier d'abord : sans prix de vente saisi, le tableau de bord montre les heures
+réalisées et le temps tenu au lieu du CA et de la marge ; le prix de vente n'est plus
+requis pour avancer à l'étape 3.
 
 Orientation tranchée avec le gérant : ERP industriel sur mesure, construit
 ensemble ; EBP garde la comptabilité (prix, factures, articles de vente) ; une
@@ -344,9 +351,10 @@ Ce partage est ce qui permet de relancer le seed sans rien perdre :
 - Taux horaire atelier tranché : 32,50 € HT de l'heure et par salarié. Il
   multiplie les heures de main-d'œuvre, c'est-à-dire le temps prévu fois le
   nombre d'opérateurs du poste, et non le seul temps au poste.
-- Les matières et les prix viennent d'EBP (lot 5). L'écran Matières est donc
-  en consultation seulement : une saisie manuelle créerait une seconde vérité
-  sur les prix.
+- Les prix d'achat des articles appartiennent au gérant et au bureau : saisis dans
+  Stocks (`prixAchat`, € HT par unité), jamais visibles du rôle atelier. Le coût du bois
+  d'une commande se calcule (plaques entières du besoin en bois × prix d'achat) ; un
+  coût matière saisi à la main le remplace. Le pont EBP (lot 5) devient facultatif.
 
 ## À trancher (bloquant selon le lot)
 
